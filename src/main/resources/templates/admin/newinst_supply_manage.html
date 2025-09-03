@@ -1,0 +1,115 @@
+<h3>신규 공급업체 등록</h3>
+
+<div class="radio-group" style="margin-bottom: 20px;">
+    <label class="radio-choice">
+        <input type="radio" name="register_type" value="direct" checked>
+        <span>직접 등록</span>
+    </label>
+    <label class="radio-choice">
+        <input type="radio" name="register_type" value="excel">
+        <span>엑셀 일괄 등록</span>
+    </label>
+</div>
+
+<div id="direct-form-wrap">
+    <form id="newSupplyFormDirect">
+        <fieldset style="border:1px solid #ddd; padding:15px;">
+            <legend>등록 정보</legend>
+            <p>업체명: <input type="text" name="company_name" required></p>
+            <p>사업자등록번호: <input type="text" name="company_num" required></p>
+            <p>대표자명: <input type="text" name="ceo_name"></p>
+            <p>대표연락처: <input type="text" name="phone_num" required></p>
+        </fieldset>
+    </form>
+</div>
+
+<div id="excel-form-wrap" style="display:none;">
+    <form id="newSupplyFormExcel" enctype="multipart/form-data">
+        <fieldset style="border:1px solid #ddd; padding:15px;">
+            <legend>엑셀 파일 업로드</legend>
+            <p>엑셀 파일을 선택해주세요.</p>
+            <input type="file" name="excelFile" accept=".xlsx, .xls" required>
+            <p style="font-size: small; color: grey; margin-top: 10px;">
+                ※ 엑셀 파일은 첫 번째 행을 제목으로 사용하며, A열부터 순서대로<br>
+                [업체명, 사업자등록번호, 대표자명, 대표연락처] 형식이어야 합니다.
+            </p>
+        </fieldset>
+    </form>
+</div>
+
+<div style="margin-top: 20px; text-align: center;">
+    <button type="button" id="backBtn">목록</button>
+    <button type="button" id="createBtn">업체 등록</button>
+</div>
+
+<script>
+        // 등록 방식(라디오 버튼) 변경 시 UI 전환
+        $('input[name="register_type"]').change(function() {
+            if ($(this).val() === 'direct') {
+                $('#direct-form-wrap').show();
+                $('#excel-form-wrap').hide();
+            } else {
+                $('#direct-form-wrap').hide();
+                $('#excel-form-wrap').show();
+            }
+        });
+
+        // '목록' 버튼 클릭 시 공급업체 목록 페이지로 이동
+        $('#backBtn').off('click.newSupply').on('click.newSupply', function(e) { // 1. e 파라미터 추가
+            e.stopPropagation();
+            $("#admin-content").load('/admin/option/4');
+        });
+
+        // '업체 등록' 버튼 클릭 시
+        $('#createBtn').off('click.newSupply').on('click.newSupply', function() {
+            // 현재 보이는 폼에 따라 다른 동작 수행
+            if ($('#direct-form-wrap').is(':visible')) {
+                // 직접 등록
+                const $form = $('#newSupplyFormDirect');
+                if (!$form.find('input[name="company_name"]').val() || !$form.find('input[name="company_num"]').val() || !$form.find('input[name="phone_num"]').val()) {
+                    alert("필수 항목(업체명, 사업자번호, 대표연락처)을 입력해주세요.");
+                    return;
+                }
+
+                $.ajax({
+                    type: 'POST',
+                    url: '/admin/supply/create',
+                    data: $form.serialize(),
+                    success: function(response) {
+                        alert(response);
+                        $("#admin-content").load('/admin/option/4');
+                    },
+                    error: function(xhr) {
+                        alert('등록 실패: ' + xhr.responseText);
+                    }
+                });
+
+            } else {
+                // 엑셀 등록
+                const $form = $('#newSupplyFormExcel');
+                const fileInput = $form.find('input[name="excelFile"]')[0];
+
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    alert("업로드할 엑셀 파일을 선택해주세요.");
+                    return;
+                }
+
+                const formData = new FormData($form[0]);
+
+                $.ajax({
+                    type: "POST",
+                    url: "/admin/supply/upload-excel",
+                    data: formData,
+                    processData: false, // FormData 전송 시 필수
+                    contentType: false, // FormData 전송 시 필수
+                    success: function(response) {
+                        alert(response); // Controller에서 직접 메시지를 반환하도록 수정 필요
+                        $("#admin-content").load('/admin/option/4');
+                    },
+                    error: function(xhr) {
+                        alert("업로드 실패: " + xhr.responseText);
+                    }
+                });
+            }
+        });
+</script>

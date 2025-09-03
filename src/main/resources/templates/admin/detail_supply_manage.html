@@ -1,0 +1,95 @@
+<form id="supplyDetailForm">
+    <input type="hidden" name="member_num" th:value="${supply.member_num}">
+
+    <h3>공급업체 정보</h3>
+    <fieldset>
+        <legend>기본 정보 (수정 가능)</legend>
+        <p>업체명: <input type="text" name="company_name" th:value="${supply.company_name}"></p>
+        <p>사업자등록번호: <input type="text" name="company_num" th:value="${supply.company_num}"></p>
+        <p>대표자명: <input type="text" name="ceo_name" th:value="${supply.ceo_name}"></p>
+        <p>대표연락처: <input type="text" name="phone_num" th:value="${supply.phone_num}"></p>
+    </fieldset>
+
+    <fieldset>
+        <legend>담당자 정보 (수정 불가)</legend>
+        <p>담당자 연락처: <span th:text="${supply.manager_phone ?: '-'}"></span></p>
+        <p>이메일: <span th:text="${supply.email ?: '-'}"></span></p>
+    </fieldset>
+
+    <h3>상태 정보</h3>
+    <fieldset>
+        <p>최초 등록신청일: <span th:text="${supply.regist_date ?: '-'}"></span></p>
+        <p>가입(상태변경)일: <span th:text="${supply.status_updatedate}"></span></p>
+        <p>상태:</p>
+        <div class="radio-group">
+            <label><input type="radio" name="approve_YN" value="Y" th:checked="${supply.approve_YN == 'Y'}"> 등록</label>
+            <label><input type="radio" name="approve_YN" value="N" th:checked="${supply.approve_YN == 'N'}"> 취소</label>
+            <label><input type="radio" name="approve_YN" value="X" th:checked="${supply.approve_YN == 'X'}"> 주의</label>
+        </div>
+        <div style="margin-top: 10px;">
+            <textarea name="reject_reason" id="rejectReason" placeholder="취소 사유를 입력하세요"
+                      style="width: 100%; min-height: 80px;"
+                      th:text="${supply.reject_reason}"
+                      th:disabled="${supply.approve_YN != 'N'}"></textarea>
+        </div>
+    </fieldset>
+
+    <div style="margin-top: 20px; text-align: center;">
+        <button type="button" id="backBtn">목록</button>
+        <button type="submit" id="saveBtn">수정</button>
+    </div>
+</form>
+
+<script>
+    $(document).ready(function() {
+        // '취소' 라디오 버튼을 누를 때만 사유 입력창 활성화
+        $('input[name="approve_YN"]').change(function() {
+            if ($(this).val() === 'N') {
+                $('#rejectReason').prop('disabled', false);
+            } else {
+                $('#rejectReason').prop('disabled', true).val(''); // 다른 상태 선택 시 비활성화 및 내용 초기화
+            }
+        });
+
+        // 폼 제출 (수정)
+        $('#supplyDetailForm').on('submit', function(e) {
+            e.preventDefault();
+
+        });
+
+        // 목록 버튼
+        $('#backBtn').on('click', function() {
+            // admin_page.html의 스크립트가 이 클릭 이벤트를 감지할 것입니다.
+        });
+
+        const $companyNumInput = $('input[name="company_num"]');
+        const $phoneNumInput = $('input[name="phone_num"]');
+
+        $companyNumInput.on('input', function(){
+            let value = $(this).val().replace(/[^0-9]/g, '');
+            let formattedValue = '';
+
+            if (value.length > 3) {
+                formattedValue += value.substring(0,3) + '-';
+                if (value.length > 7) {
+                    formattedValue += value.substring(3, 7) + '-';
+                    formattedValue += value.substring(7, 11);
+                } else {
+                    formattedValue += value.substring(3);
+                }
+            } else {
+                formattedValue = value;
+            }
+            $(this).val(formattedValue);
+        });
+
+        $phoneNumInput.on('input', function() {
+            let value = $(this).val().replace(/[^0-9]/g, '');
+            let formattedValue = value.replace(/(^02.{0}|^01.{1}|[0-9]{3})([0-9]+)([0-9]{4})/, "$1-$2-$3");
+            $(this).val(formattedValue);
+        });
+
+        $companyNumInput.trigger('input');
+        $phoneNumInput.trigger('input');
+    });
+</script>

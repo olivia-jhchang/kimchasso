@@ -1,0 +1,113 @@
+<div>
+    <form id="searchForm">
+        <label>기간: </label>
+        <input type="date" name="startDate" th:value="${pageRequestDTO.startDate}">
+        ~
+        <input type="date" name="endDate" th:value="${pageRequestDTO.endDate}">
+
+        <label>검색조건: </label>
+        <select name="searchType" th:value="${pageRequestDTO.searchType}">
+            <option value="">--전체--</option>
+            <option value="supplyName">공급업체</option>
+            <option value="restaurantName">외식업체</option>
+        </select>
+
+        <label>검색어: </label>
+        <input type="text" name="keyword" th:value="${pageRequestDTO.keyword}">
+
+        <label>상태: </label>
+        <div class="radio-group">
+            <label class="radio-choice">
+                <input type="radio" name="approve_status" value=""
+                       th:checked="${pageRequestDTO.approve_status == null
+                             or pageRequestDTO.approve_status == ''}">
+                <span>전체</span>
+            </label>
+            <label class="radio-choice">
+                <input type="radio" name="approve_status" value="W"
+                       th:checked="${pageRequestDTO.approve_status == 'W'}">
+                <span>대기</span>
+            </label>
+            <label class="radio-choice">
+                <input type="radio" name="approve_status" value="Y"
+                       th:checked="${pageRequestDTO.approve_status == 'Y'}">
+                <span>승인</span>
+            </label>
+            <label class="radio-choice">
+                <input type="radio" name="approve_status" value="N"
+                       th:checked="${pageRequestDTO.approve_status == 'N'}">
+                <span>반려</span>
+            </label>
+        </div>
+
+        <button type="submit">검색</button>
+    </form>
+</div>
+
+<table>
+    <thead>
+    <tr>
+        <th>NO.</th>
+        <th>바우처기간</th>
+        <th>공급업체</th>
+        <th>외식업체</th>
+        <th>상태(날짜)</th>
+        <th>지원금액</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:if="${#lists.isEmpty(voucherList)}">
+        <td colspan="5">데이터가 없습니다.</td>
+    </tr>
+    <tr th:each="voucher : ${voucherList}"
+        th:data-id="${voucher.request_num}"
+        class="row-click">
+        <td th:text="${voucher.request_num}"></td>
+        <td th:text="${voucher.app_period}"></td>
+        <td>
+            [[${voucher.company_name}]]<br>
+            ([[${voucher.company_num}]])
+        </td>
+        <td>
+            [[${voucher.restauran_name}]]<br>
+            ([[${voucher.restauran_num}]])
+        </td>
+        <td th:text="${voucher.approve_status == 'Y' ? '승인 (' + voucher.status_updatedate + ')' :
+         (voucher.approve_status == 'W' ? '검토 (' + voucher.status_updatedate + ')' :
+          (voucher.approve_status == 'N' ? '반려 (' + voucher.status_updatedate + ')' : '기타'))}"></td>
+        <td th:text="${#numbers.formatInteger(voucher.supply_money, 0, 'COMMA')}"></td>
+    </tr>
+    </tbody>
+</table>
+
+<!-- 페이징: 검색 파라미터 유지 (searchType 포함) -->
+<div class="pagination">
+  <span th:each="p : ${pageNumbers}">
+    <a th:href="@{/admin/option/2(page=${p},
+                                  size=${pageRequestDTO.size},
+                                  startDate=${pageRequestDTO.startDate},
+                                  endDate=${pageRequestDTO.endDate},
+                                  searchType=${pageRequestDTO.searchType},
+                                  keyword=${pageRequestDTO.keyword},
+                                  approve_status=${pageRequestDTO.approve_status})}">
+      [<span th:text="${p}"></span>]
+    </a>
+  </span>
+</div>
+<style>
+    .radio-group {
+        display: flex;
+        gap: 10px; /* 간격 */
+        align-items: center;
+    }
+    .radio-choice {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+    }
+    input[type="radio"] {
+    display: inline-block !important;
+    appearance: auto !important;
+    -webkit-appearance: radio !important;
+}
+</style>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Document</title>
+    <style>
+        table, tr, td, th {
+            border: 1px solid black;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 10px;
+        }
+
+        .choice-wrap {
+            display: flex;
+            gap: 10px;
+        }
+        .choice {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        input[type="radio"] {
+            display: none;
+        }
+        input[type="radio"]:checked + .choice {
+            border-color: #007bff;
+            background-color: #007bff;
+            color: white;
+        }
+    </style>
+<body>
+<!--<form action="#" method="post">-->
+<!--    <div class="choice-wrap">-->
+<!--        <label>-->
+<!--            <inputss type="radio" name="option" value="1">-->
+<!--            <div class="choice">바우처신청</div>-->
+<!--        </label>-->
+<!--        <label>-->
+<!--            <input type="radio" name="option" value="2">-->
+<!--            <div class="choice">정산신청</div>-->
+<!--        </label>-->
+<!--    </div>-->
+<!--</form>-->
+<a href="#" id="btn-save-form">신규 신청</a>
+<div id="request-list-wrapper">
+<table>
+    <tr>
+        <th>NO.</th>
+        <th>바우처기간</th>
+        <th>업체명</th>
+        <th>사업자등록번호</th>
+        <th>상태(날짜)</th>
+        <th>정산(예정)금액</th>
+    </tr>
+    <tr th:each="KcRequest: ${KcRequestList}"
+        class="detail-link"
+        th:attr="data-request-num=${KcRequest.request_num}, data-status=${KcRequest.approve_status}">
+        <td>
+            <a th:text="${KcRequest.request_num}"></a>
+        </td>
+        <td th:text="${KcRequest.app_period}"></td>
+        <td th:text="${KcRequest.company_name}"></td>
+        <td th:text="${KcRequest.company_num}"></td>
+        <td th:text="${KcRequest.status_updatedate}"></td>
+        <td th:text="${#numbers.formatInteger(KcRequest.adjust_money, 0, 'COMMA')}"></td>
+    </tr>
+</table>
+<div class="pagination">
+    <a th:if="${currentPage > 1}"
+       href="#"
+       class="page-link"
+       th:attr="data-page=${currentPage-1}">이전</a>
+
+    <span th:each="i : ${#numbers.sequence(1, totalPages)}">
+        <a href="#"
+           class="page-link"
+           th:attr="data-page=${i}"
+           th:text="${i}"
+           th:classappend="${i == currentPage} ? ' active' : ''"></a>
+    </span>
+
+    <a th:if="${currentPage < totalPages}"
+       href="#"
+       class="page-link"
+       th:attr="data-page=${currentPage+1}">다음</a>
+</div>
+</div>
+<div id="popup" style="display:none; position:fixed; top:10%; left:50%; transform:translateX(-50%); background:#fff; padding:20px; border:1px solid #ccc; z-index:1000;">
+    <div id="popup-content">
+
+    </div>
+</div>
+<div id="popup-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999;"></div>
+</body>
+</html>

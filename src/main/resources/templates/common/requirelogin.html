@@ -1,0 +1,17 @@
+<div th:fragment="needLoginFragment">
+    <p>
+    로그인이 필요한 기능입니다.
+    로그인 페이지로 이동하시겠습니까?
+    </p>
+
+    <a id="btnGoLogin" style="cursor: pointer;">로그인 이동</a>
+    <a id="btnCancelLogin" style="cursor: pointer;">취소</a>
+    <script>
+    $(document).on("click", "#btnGoLogin", function (){
+       $("#content").load("/login/loginForm");
+    });
+    $(document).on("click", "#btnCancelLogin", function (){
+        window.location.href = "/";
+    });
+    </script>
+</div>

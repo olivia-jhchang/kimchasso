@@ -1,0 +1,111 @@
+<h3>자주묻는질문 작성</h3>
+<form id="writeArchiveForm" enctype="multipart/form-data">
+    <p>제목: <input type="text" name="board_title" style="width:100%;" required></p>
+    <p>내용:</p>
+    <textarea name="board_content" style="width: 100%; min-height: 200px;"></textarea>
+
+    <div class="attachments">
+        <h4>첨부파일</h4>
+        <button type="button" id="file-select-btn">파일 선택</button>
+        <input type="file" name="files" id="real-file-input" multiple style="display: none;">
+        <div id="file-preview-list" style="margin-top: 10px;"></div>
+    </div>
+
+    <div style="margin-top: 20px; text-align: center;">
+        <button type="button" id="cancelBtn">취소</button>
+        <button type="submit">등록</button>
+    </div>
+</form>
+
+<script>
+    (function($) {
+        let selectedFiles = [];
+        $('#file-select-btn').on('click', function() {
+            $('#real-file-input').click();
+        });
+
+        $('#real-file-input').on('change', function(e) {
+            const newFiles = Array.from(e.target.files); // 새로 선택된 파일들
+
+            newFiles.forEach(file => {
+                if (!selectedFiles.some(f => f.name === file.name && f.size === file.size)) {
+                    selectedFiles.push(file);
+                }
+            });
+
+            renderFileList();
+
+            $(this).val('');
+        });
+
+        function renderFileList() {
+            const $fileList = $('#file-preview-list');
+            $fileList.empty(); // 기존 목록 초기화
+
+            selectedFiles.forEach((file, index) => {
+                const fileHtml = `
+                <div class="file-item">
+                    <span>${file.name}</span>
+                    <button type="button" class="delete-file-btn" data-index="${index}">삭제</button>
+                </div>
+            `;
+                $fileList.append(fileHtml);
+            });
+        }
+
+        // 동적으로 생성된 '삭제' 버튼에 대한 이벤트 핸들러 (이벤트 위임)
+        $('#file-preview-list').on('click', '.delete-file-btn', function() {
+            const indexToRemove = $(this).data('index');
+            selectedFiles.splice(indexToRemove, 1); // 배열에서 해당 파일 제거
+            renderFileList(); // 파일 목록을 다시 그림
+    });
+
+        $('#cancelBtn').on('click', function(e) {
+            e.stopPropagation();
+            $("#cs-popup-return, #popup-overlay").show();
+        });
+
+        $('#writeArchiveForm').on('submit', function(e) {
+            e.preventDefault();
+            $("#cs-popup-save, #popup-overlay").show();
+        });
+
+        $(document).off('click.writeNotice');
+        $(document).off('click.writeNoticeClose');
+
+        const boardType = 'archive';
+
+        $(document).off('click.writeArchive').on('click.writeArchive', '.cs-popup-confirm', function(e) {
+            e.stopPropagation();
+            const action = $(this).data('action');
+
+            if (action === 'return') {
+                $('#customer-content').load('/customer/' + boardType);
+            } else if (action === 'save') {
+                const formData = new FormData($('#writeArchiveForm')[0]);
+                formData.delete('files');
+                selectedFiles.forEach(file => {
+                    formData.append('files', file);
+                });
+
+                $.ajax({
+                    type: 'POST',
+                    url: '/customer/' + boardType + '/save', // boardType 변수로 URL 동적 생성
+                    data: formData,
+                    processData: false, contentType: false,
+                    success: function(response) {
+                        alert(response);
+                        $('#customer-content').load('/customer/' + boardType);
+                    },
+                    error: function(xhr) { alert('등록 실패: ' + xhr.responseText); }
+                });
+            }
+            $(".popup-wrap, #popup-overlay").hide();
+        });
+
+        $(document).off('click.writeArchiveClose').on('click.writeArchiveClose', '.cs-popup-close', function(e) {
+            e.stopPropagation();
+            $(".popup-wrap, #popup-overlay").hide();
+        });
+    })(jQuery);
+</script>

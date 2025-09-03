@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="KcVoucher">
+    <select id="findById" parameterType="Long" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT request_num, member_num, company_num, company_name, CONCAT(SUBSTRING_INDEX(app_period, '/', 1), '년 ', SUBSTRING_INDEX(app_period, '/', -1), '분기') AS app_period,
+               IF(support_docs IS NOT NULL AND LENGTH(support_docs) > 0, 1, 0) AS file_exists, approve_status, CONCAT(
+                CASE approve_status
+                    WHEN 'Y' THEN '승인'
+                    WHEN 'N' THEN '반려'
+                    WHEN 'W' THEN '검토'
+                    ELSE '기타'
+                    END,
+                '(', DATE_FORMAT(status_updatedate, "%Y-%m-%d"), ')' ) AS status_updatedate, reject_reason, supply_money, original_filename AS originalFilename
+    FROM voucher_request
+    where request_num =#{request_num}
+    order by request_num desc
+    </select>
+
+    <select id="findAll" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT request_num, member_num, company_num, company_name, CONCAT(SUBSTRING_INDEX(app_period, '/', 1), '년 ', SUBSTRING_INDEX(app_period, '/', -1), '분기') AS app_period, support_docs, approve_status,
+               CONCAT(
+                CASE approve_status
+                    WHEN 'Y' THEN '승인'
+                    WHEN 'N' THEN '반려'
+                    WHEN 'W' THEN '검토'
+                    ELSE '기타'
+                    END,
+                '(', DATE_FORMAT(status_updatedate, "%Y-%m-%d"), ')' ) AS status_updatedate, reject_reason, supply_money, original_filename AS originalFilename
+        FROM voucher_request
+        order by request_num desc
+    </select>
+
+    <select id="findPage" parameterType="map" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT request_num, member_num, company_num, company_name, CONCAT(SUBSTRING_INDEX(app_period, '/', 1), '년 ', SUBSTRING_INDEX(app_period, '/', -1), '분기') AS app_period, support_docs, approve_status,
+               CONCAT(
+                CASE approve_status
+                    WHEN 'Y' THEN '승인'
+                    WHEN 'N' THEN '반려'
+                    WHEN 'W' THEN '검토'
+                    ELSE '기타'
+                    END,
+                '(', DATE_FORMAT(status_updatedate, "%Y-%m-%d"), ')' ) AS status_updatedate, reject_reason, supply_money, original_filename AS originalFilename
+        FROM voucher_request
+        ORDER BY request_num DESC
+            LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countAllVoucher" resultType="int">
+        SELECT COUNT(*) FROM voucher_request
+    </select>
+
+    <insert id="save" parameterType="map">
+        insert into voucher_request(member_num, company_num, company_name, app_period, support_docs, approve_status, status_updatedate, original_filename)
+            values(#{member_num}, #{company_num}, #{company_name}, #{app_period}, #{support_docs,jdbcType=BLOB}, 'W', now(), #{originalFilename})
+    </insert>
+
+    <update id="update" parameterType="map">
+        update voucher_request
+        <set>
+            company_num=#{company_num},
+            company_name=#{company_name},
+            app_period=#{app_period}
+
+            <choose>
+                <when test="support_docs != null">
+                    , support_docs=#{support_docs,jdbcType=BLOB}
+                    , original_filename=#{originalFilename}
+                </when>
+                <when test="deleteSupportDocs == true">
+                    , support_docs = NULL
+                    , original_filename = NULL
+                </when>
+            </choose>
+        </set>
+        where request_num =#{request_num}
+    </update>
+
+    <delete id="delete" parameterType="Long">
+        delete from voucher_request
+        where request_num =#{request_num}
+    </delete>
+
+    <!--정산-->
+    <select id="findByIdAdjust" parameterType="Long" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+            ar.request_num,
+            ar.member_num,
+            ar.company_num,
+            ar.company_name,
+            ar.app_period,
+            ar.approve_status,
+            ar.status_updatedate,
+            ar.reject_reason,
+            ar.adjust_money,
+            ar.original_filename AS originalFilename,
+            ar.supply_original_filename AS supplyOriginalFilename,
+            km.ceo_name,
+            ar.complete_adjust,
+            DATE_FORMAT(ar.deposit_date, '%Y-%m-%d') as deposit_date,
+            IF(ar.support_docs IS NOT NULL AND LENGTH(ar.support_docs) > 0, 1, 0) AS file_exists,
+            IF(ar.supply_docs IS NOT NULL AND LENGTH(ar.supply_docs) > 0, 1, 0) AS file_exists_supply
+        FROM
+            adjust_request ar
+                LEFT JOIN
+            kc_member km ON ar.company_num = km.company_num
+                LEFT JOIN
+            kc_member_temp kmt ON ar.member_num = kmt.member_num
+        WHERE
+            ar.request_num = #{requestNum}
+    </select>
+
+    <select id="findAllAdjust" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT request_num, member_num, company_num, company_name, CONCAT(SUBSTRING_INDEX(app_period, '/', 1), '년 ', SUBSTRING_INDEX(app_period, '/', -1), '분기') AS app_period, support_docs, approve_status,
+               CONCAT(
+                CASE approve_status
+                    WHEN 'Y' THEN '승인'
+                    WHEN 'N' THEN '반려'
+                    WHEN 'W' THEN '검토'
+                    ELSE '기타'
+                    END,
+                '(', DATE_FORMAT(status_updatedate, "%Y-%m-%d"), ')' ) AS status_updatedate, reject_reason, adjust_money, original_filename, supply_original_filename
+        FROM adjust_request
+        ORDER BY request_num DESC
+    </select>
+
+    <select id="findPageAdjust" parameterType="map" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT request_num, member_num, company_num, company_name, CONCAT(SUBSTRING_INDEX(app_period, '/', 1), '년 ', SUBSTRING_INDEX(app_period, '/', -1), '분기') AS app_period, support_docs, approve_status,
+               CONCAT(
+                CASE approve_status
+                    WHEN 'Y' THEN '승인'
+                    WHEN 'N' THEN '반려'
+                    WHEN 'W' THEN '검토'
+                    ELSE '기타'
+                    END,
+                '(', DATE_FORMAT(status_updatedate, "%Y-%m-%d"), ')' ) AS status_updatedate, reject_reason, adjust_money, original_filename, supply_original_filename
+        FROM adjust_request
+        ORDER BY request_num DESC
+            LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countAllVoucherAdjust" resultType="int">
+        SELECT COUNT(*) FROM adjust_request
+    </select>
+
+    <insert id="saveAdjust" parameterType="map">
+        INSERT INTO adjust_request(member_num, company_num, company_name, app_period, support_docs, supply_docs, approve_status, status_updatedate, original_filename, supply_original_filename)
+        VALUES (#{member_num}, #{company_num}, #{company_name}, #{app_period}, #{support_docs,jdbcType=BLOB}, #{supply_docs,jdbcType=BLOB}, 'W', NOW(), #{originalFilename}, #{supplyOriginalFilename})
+    </insert>
+
+    <update id="updateAdjust" parameterType="map">
+        UPDATE adjust_request
+        SET company_num = #{company_num},
+            company_name = #{company_name},
+            app_period = #{app_period}
+        <choose>
+            <when test="support_docs != null">
+                , support_docs = #{support_docs, jdbcType=BLOB}
+                , original_filename = #{originalFilename}
+            </when>
+            <when test="deleteSupportDocs == true">
+                , support_docs = NULL
+                , original_filename = NULL
+            </when>
+        </choose>
+
+        <choose>
+            <when test="supply_docs != null">
+                , supply_docs = #{supply_docs, jdbcType=BLOB}
+                , supply_original_filename = #{supplyOriginalFilename}
+            </when>
+            <when test="deleteSupplyDocs == true">
+                , supply_docs = NULL
+                , supply_original_filename = NULL
+            </when>
+        </choose>
+        WHERE request_num = #{request_num}
+    </update>
+
+    <delete id="deleteAdjust" parameterType="Long">
+        DELETE FROM adjust_request
+        WHERE request_num = #{request_num}
+    </delete>
+
+    <select id="searchVoucherList" parameterType="com.kc.kc_project.dto.PageRequestDTO"
+            resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+        vr.request_num,
+        vr.member_num,
+        CONCAT(SUBSTRING_INDEX(vr.app_period, '/', 1), '년 ', SUBSTRING_INDEX(vr.app_period, '/', -1), '분기') AS app_period,
+        vr.approve_status,
+        DATE_FORMAT(vr.status_updatedate, "%Y-%m-%d") AS status_updatedate,
+        vr.reject_reason,
+        vr.supply_money,
+
+        kmt.company_name AS company_name,
+        kmt.company_num AS company_num,
+        vr.company_name AS restauran_name,
+        vr.company_num AS restauran_num
+
+        FROM
+        voucher_request vr
+        LEFT JOIN
+        kc_member_temp kmt ON vr.member_num = kmt.member_num -- member_num으로 JOIN
+        <where>
+            <if test="startDate != null and startDate != ''"> AND vr.status_updatedate &gt;= #{startDate} </if>
+            <if test="endDate != null and endDate != ''"> AND vr.status_updatedate &lt;= #{endDate} </if>
+            <if test="searchType != null and keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'supplyName'">   AND kmt.company_name LIKE CONCAT('%', #{keyword}, '%') </when>
+                    <when test="searchType == 'restaurantName'"> AND vr.company_name LIKE CONCAT('%', #{keyword}, '%') </when>
+                </choose>
+            </if>
+            <if test="approve_status != null and approve_status != ''"> AND vr.approve_status = #{approve_status} </if>
+        </where>
+        ORDER BY vr.request_num DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countSearchVoucherList" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="int">
+        SELECT COUNT(*)
+        FROM voucher_request
+        WHERE 1=1
+        <if test="startDate != null and startDate != ''">
+            AND status_updatedate &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND status_updatedate &lt;= #{endDate}
+        </if>
+        <if test="searchType != null and keyword != null and keyword != ''">
+            <choose>
+                <when test="searchType == 'supplyName'">
+                    AND company_name LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+                <when test="searchType == 'restaurantName'">
+                    AND restauran_name LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+            </choose>
+        </if>
+        <if test="approve_status != null and approve_status != ''">
+            AND approve_status = #{approve_status}
+        </if>
+    </select>
+
+    <select id="findSupportDocsById" parameterType="Long" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT support_docs, original_filename AS originalFilename
+        FROM voucher_request
+        WHERE request_num = #{request_num}
+    </select>
+
+    <select id="findSupportDocsByIdAdjust" parameterType="Long" resultType="com.kc.kc_project.dto.KcInfoDTO">
+    SELECT support_docs, original_filename AS originalFilename, supply_docs, supply_original_filename AS supplyOriginalFilename
+    FROM adjust_request
+    WHERE request_num = #{request_num}
+    </select>
+
+    <update id="updateStatus" parameterType="com.kc.kc_project.dto.KcInfoDTO">
+        UPDATE voucher_request
+        SET
+        approve_status = #{approve_status},
+        status_updatedate = NOW()
+        <if test='approve_status == "Y"'>
+            , supply_money = #{supply_money}
+            , reject_reason = NULL
+        </if>
+        <if test='approve_status == "N"'>
+            , reject_reason = #{reject_reason}
+            , supply_money = 0
+        </if>
+        WHERE request_num = #{request_num}
+    </update>
+
+    <select id="searchAdjustList" parameterType="com.kc.kc_project.dto.PageRequestDTO"
+            resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+        ar.request_num,
+        ar.member_num,
+        CONCAT(SUBSTRING_INDEX(ar.app_period, '/', 1), '년 ', SUBSTRING_INDEX(ar.app_period, '/', -1), '분기') AS app_period,
+        ar.approve_status,
+        DATE_FORMAT(ar.status_updatedate, "%Y-%m-%d") AS status_updatedate,
+        ar.reject_reason,
+        ar.adjust_money,
+
+        kmt.company_name AS company_name,
+        kmt.company_num AS company_num,
+        ar.company_name AS restauran_name,
+        ar.company_num AS restauran_num
+
+        FROM
+        adjust_request ar
+        LEFT JOIN
+        kc_member_temp kmt ON ar.member_num = kmt.member_num -- member_num으로 JOIN
+        <where>
+            <if test="startDate != null and startDate != ''"> AND ar.status_updatedate &gt;= #{startDate} </if>
+            <if test="endDate != null and endDate != ''"> AND ar.status_updatedate &lt;= #{endDate} </if>
+            <if test="searchType != null and keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'supplyName'">   AND kmt.company_name LIKE CONCAT('%', #{keyword}, '%') </when>
+                    <when test="searchType == 'restaurantName'"> AND ar.company_name LIKE CONCAT('%', #{keyword}, '%') </when>
+                </choose>
+            </if>
+            <if test="approve_status != null and approve_status != ''"> AND ar.approve_status = #{approve_status} </if>
+        </where>
+        ORDER BY ar.request_num DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countSearchAdjustList" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="int">
+        SELECT COUNT(*)
+        FROM adjust_request -- voucher_request 대신 adjust_request 테이블 조회
+        WHERE 1=1
+        <if test="startDate != null and startDate != ''">
+            AND status_updatedate &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND status_updatedate &lt;= #{endDate}
+        </if>
+        <if test="searchType != null and keyword != null and keyword != ''">
+            <choose>
+                <when test="searchType == 'supplyName'">
+                    AND company_name LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+                <when test="searchType == 'restaurantName'">
+                    AND restauran_name LIKE CONCAT('%', #{keyword}, '%')
+                </when>
+            </choose>
+        </if>
+        <if test="approve_status != null and approve_status != ''">
+            AND approve_status = #{approve_status}
+        </if>
+    </select>
+
+    <update id="updateAdjustStatus" parameterType="com.kc.kc_project.dto.KcInfoDTO">
+        UPDATE adjust_request SET
+        approve_status = #{approve_status},
+        status_updatedate = NOW()
+        <if test='approve_status == "Y"'>
+            , adjust_money = #{adjust_money} , reject_reason = NULL
+        </if>
+        <if test='approve_status == "N"'>
+            , reject_reason = #{reject_reason}
+            , adjust_money = 0 </if>
+        WHERE request_num = #{request_num}
+    </update>
+
+    <!--관리자 페이지 바우쳐현황-->
+    <select id="findAdjustListForStatusPage" parameterType="com.kc.kc_project.dto.PageRequestDTO"
+            resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+        ar.request_num, CONCAT(SUBSTRING_INDEX(ar.app_period, '/', 1), '년 ', SUBSTRING_INDEX(ar.app_period, '/', -1), '분기') AS app_period, ar.company_name, ar.company_num,
+        ar.approve_status, DATE_FORMAT(ar.status_updatedate, '%Y-%m-%d') as status_updatedate,
+        CASE
+        WHEN ar.approve_status = 'E' THEN ar.complete_adjust
+        ELSE ar.adjust_money
+        END AS adjust_money,
+        kmt.company_name AS company_name,
+        kmt.company_num AS company_num,
+        ar.company_name AS restauran_name,
+        ar.company_num AS restauran_num
+
+        FROM adjust_request ar
+            LEFT JOIN
+        kc_member_temp kmt ON ar.member_num = kmt.member_num
+        <where>
+            AND approve_status IN ('Y', 'E')
+            <if test="startDate != null and startDate != ''">
+                AND status_updatedate &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND status_updatedate &lt;= DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+            <if test="searchType != null and keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'company_name'">
+                        AND company_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'restauran_name'">
+                        AND restauran_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                </choose>
+            </if>
+            <if test="approve_status != null and approve_status != ''">
+                AND approve_status = #{approve_status}
+            </if>
+        </where>
+        ORDER BY status_updatedate DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countAdjustListForStatusPage" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="int">
+        SELECT COUNT(*)
+        FROM adjust_request
+        <where>
+            AND approve_status IN ('Y', 'E')
+            <if test="startDate != null and startDate != ''">
+                AND status_updatedate &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND status_updatedate &lt;= DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+            <if test="searchType != null and keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'company_name'">
+                        AND company_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'restauran_name'">
+                        AND restauran_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                </choose>
+            </if>
+            <if test="approve_status != null and approve_status != ''">
+                AND approve_status = #{approve_status}
+            </if>
+        </where>
+    </select>
+
+    <select id="sumCompletedAmountByPeriod" parameterType="String" resultType="long">
+        SELECT
+            IFNULL(SUM(complete_adjust), 0)
+        FROM
+            adjust_request
+        WHERE
+            app_period = #{appPeriod} AND approve_status = 'E'
+    </select>
+
+    <update id="updateAdjustCompletion" parameterType="com.kc.kc_project.dto.KcInfoDTO">
+        UPDATE adjust_request
+        SET
+            complete_adjust = #{complete_adjust},
+            deposit_date = #{deposit_date}, approve_status = 'E',
+            status_updatedate = NOW()
+        WHERE
+            request_num = #{request_num}
+    </update>
+
+    <!--바우처 현황 엑셀 등록-->
+    <insert id="insertAdjustFromExcel" parameterType="com.kc.kc_project.dto.KcInfoDTO">
+        INSERT INTO adjust_request(
+            member_num,
+            company_name,
+            company_num,
+            app_period,
+            approve_status,
+            status_updatedate,
+            adjust_money,
+            complete_adjust
+        ) VALUES (
+             #{member_num},
+             #{company_name},
+             #{company_num},
+             #{app_period},
+             #{approve_status},
+             NOW(),
+             #{adjust_money},
+             #{complete_adjust}
+         )
+    </insert>
+</mapper>

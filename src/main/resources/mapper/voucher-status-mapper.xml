@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="VoucherStatus">
+
+    <insert id="insertStatus" parameterType="com.kc.kc_project.dto.VoucherStatusDTO">
+        INSERT INTO voucher_quarterly_status
+            (app_period, total_budget, individual_limit)
+        VALUES
+            (#{app_period}, #{total_budget}, #{individual_limit})
+    </insert>
+
+    <select id="selectAllStatus" resultType="com.kc.kc_project.dto.VoucherStatusDTO">
+        SELECT
+            status_id, app_period, total_budget, individual_limit
+        FROM
+            voucher_quarterly_status
+        ORDER BY
+            app_period DESC
+    </select>
+
+    <select id="selectStatusByPeriod" parameterType="String" resultType="com.kc.kc_project.dto.VoucherStatusDTO">
+        SELECT * FROM voucher_quarterly_status WHERE app_period = #{appPeriod}
+    </select>
+
+    <select id="sumScheduledAmountByPeriod" parameterType="String" resultType="long">
+        SELECT IFNULL(SUM(adjust_money), 0)
+        FROM adjust_request
+        WHERE app_period = #{appPeriod} AND approve_status = 'Y'
+    </select>
+
+    <update id="updateStatus" parameterType="com.kc.kc_project.dto.VoucherStatusDTO">
+        UPDATE voucher_quarterly_status
+        SET
+            total_budget = #{total_budget},
+            individual_limit = #{individual_limit}
+        WHERE
+            status_id = #{status_id}
+    </update>
+
+</mapper>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="KcLogin">
+    <select id="loginCheck" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        select member_num,company_num, company_name, phone_num, manager_phone, email, date_format(regist_date, "%Y-%m-%d") as regist_date, approve_YN
+        from kc_member_temp
+        WHERE company_num = #{company_num} AND phone_num = #{phone_num} AND company_name = #{company_name}
+    </select>
+
+    <insert id="register" parameterType="com.kc.kc_project.dto.KcBoardDTO">
+        insert into kc_member_temp(company_num, company_name, phone_num, manager_phone, email, regist_date, approve_YN, phone_promo, email_promo)
+        values(#{company_num}, #{company_name}, #{phone_num}, #{manager_phone}, #{email}, now(), 'N', IFNULL(#{phone_promo}, 'N'),
+               IFNULL(#{email_promo}, 'N'))
+    </insert>
+
+    <select id="distinctComNmPhonN_temp" parameterType="com.kc.kc_project.dto.KcBoardDTO" resultType="int">
+        SELECT COUNT(*)
+        FROM kc_member_temp
+        WHERE company_num = #{company_num}
+    </select>
+
+    <select id="existsCompany" parameterType="com.kc.kc_project.dto.KcBoardDTO" resultType="int">
+        SELECT COUNT(*)
+        FROM kc_member
+        WHERE company_num = #{company_num} and company_name = #{company_name}
+    </select>
+
+    <select id="findCompanyForRegistration" parameterType="com.kc.kc_project.dto.KcBoardDTO" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        SELECT
+            company_name,
+            company_num,
+            approve_YN
+        FROM
+            kc_member
+        WHERE
+            company_name = #{company_name} AND company_num = #{company_num}
+    </select>
+
+</mapper>

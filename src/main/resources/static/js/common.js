@@ -1,0 +1,176 @@
+$(function(){
+    initFullpage();
+
+    $("header a").on("click", function(e){
+        e.preventDefault();
+        let page = $(this).data("page");
+
+        if (page === "logout") {
+            location.reload()
+            return;
+        }
+
+        if (page === "mypage") {
+            const memberNum = $("#mypage").data("member-num");
+            page = page + "/" + memberNum;
+        }
+
+        if (page === "") {
+            location.href = "/";   // Ajax 대신 전체 이동
+            return;
+        }
+
+        const url = "/" + page;
+
+        $(document).off('.admin .customer .request .popup .cs');
+        $('#content').off('.admin .customer .request .cs');
+
+        if (page === "customer") {
+            location.hash = page;
+            location.reload();
+            return;
+        }
+
+       $("#content").load("/" + page, function(response, status, xhr) {
+               if (xhr.status === 401) {
+                       $("#content").load("/common/need_login");
+                   }
+               initFullpage();
+          });
+       location.hash = page; // 주소창 이동만
+    });
+});
+
+    $(function (){
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('error') === 'unauthorized') {
+    alert("로그인이 필요한 페이지 입니다.");
+    history.replaceState({}, null, location.pathname);
+}
+})
+
+    $(function(){
+    $.get("/login/status", function(res){
+        if(res.isLogin){
+            $("#login")
+                .text("로그아웃")
+                .attr("data-page", "logout")
+                .attr("id", "logout");
+            $("#mypage")
+                .removeClass("none");
+        } else {
+            $("#login")
+                .text("로그인")
+                .attr("data-page", "login/loginForm");
+            $("#mypage")
+                .addClass("none");
+        }
+    });
+});
+
+$(document).on("click", "#logout", function(e){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (confirm("로그아웃 하시겠습니까?")) {
+        $.ajax({
+            url: "/logout",
+            type: "GET",
+            success: function(res) {
+                if (res.code === 200) {
+                    location.replace("/");
+                }
+            },
+            error: function(xhr) {
+                alert("로그아웃 실패:  " + xhr.status);
+            }
+        });
+    }
+});
+
+//로그인/회원가입
+$(document).off("click", "#btnCheckCompany")
+    .on("click", "#btnCheckCompany", function() {
+    let data = {
+        company_num: $("#company_num").val(),
+        company_name: $("#company_name").val()
+    };
+
+    $.ajax({
+        type: "POST",
+        url: "/register/check",
+        contentType: "application/json",
+        data: JSON.stringify(data),
+        success: function(res) {
+            if (res.code === 200) {
+                alert(res.message);
+                $("#register-step1").hide();
+                $("#register-step2").show();
+                $("#checked_company_num").val(data.company_num);
+                $("#checked_company_name").val(data.company_name);
+            } else if (res.code === 409) {
+                $.get("/common/registerror_popup2", function(html) {
+                    $("body").append(html);
+                });
+            } else {
+                $.get("/common/registerror_popup1", function(html) {
+                    $("body").append(html);
+                });
+            }
+        }
+    });
+});
+
+$(document).on("change", "#agreeTerms, #agreeTerms2", function() {
+    const isAllChecked = $("#agreeTerms").is(":checked") && $("#agreeTerms2").is(":checked");
+    $("#btnNextStep").prop("disabled", !isAllChecked);
+});
+
+$(document).on("click", "#btnNextStep", function() {
+    $("#register-step2").hide();
+    $("#register-step3").show();
+});
+
+$(document).on("click", "#btnRegisterFinal", function() {
+    let data = {
+        company_num: $("#checked_company_num").val(),
+        company_name: $("#checked_company_name").val(),
+        manager_phone: $("#manager_phone").val(),
+        email: $("#email").val(),
+        phone_num: $("#phone_num").val(),
+        phone_promo: $("#phone_promo").is(":checked") ? "Y" : "N",
+        email_promo: $("#email_promo").is(":checked") ? "Y" : "N"
+    };
+
+    if (data.company_name.toLowerCase() === "administrator") {
+        alert("해당 회사명은 사용할 수 없습니다.");
+        return;
+    }
+
+    $.ajax({
+        type: "POST",
+        url: "/register",
+        contentType: "application/json",
+        data: JSON.stringify(data),
+        success: function(res) {
+            if (res.code === 200) {
+                $("#content").load("/welcome");
+            } else {
+                alert(res.message);
+            }
+        }
+    });
+
+    $(function() {
+        const $content = $("#content");
+
+        $content.on('click', '#btn-go-login', function() {
+            $content.load('/login/loginForm');
+            location.hash = "login";
+        });
+
+        $content.on('click', '#btn-go-home', function() {
+            location.href = "/"; // 메인 페이지로 전체 이동
+        });
+    });
+});

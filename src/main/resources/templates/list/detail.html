@@ -1,0 +1,122 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="en" xmlns:th="http://www.thymeleaf.org">-->
+<!--<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>-->
+<!--<head>-->
+<!--    <meta charset="UTF-8">-->
+<!--    <title>Title</title>-->
+<!--    <style>-->
+<!--        table, tr, td, th {-->
+<!--            border: 1px solid black;-->
+<!--            border-collapse: collapse;-->
+<!--        }-->
+<!--        th, td {-->
+<!--            padding: 10px;-->
+<!--        }-->
+<!--    </style>-->
+<!--</head>-->
+<!--<body>-->
+<!--<div th:fragment="detailFragment">-->
+<!--<table>-->
+<!--    <tr>-->
+<!--        <th>member_num</th>-->
+<!--        <td th:text="${KcBoard.member_num}"></td>-->
+<!--    </tr>-->
+<!--    <tr>-->
+<!--        <th>company_num</th>-->
+<!--        <td>-->
+<!--            <span id="view-company-num" th:text="${KcBoard.company_num}"></span>-->
+<!--            <input type="text" id="edit-company-num" th:value="${KcBoard.company_num}" style="display:none;">-->
+<!--        </td>-->
+<!--    </tr>-->
+<!--    <tr>-->
+<!--        <th>company_name</th>-->
+<!--        <td>-->
+<!--            <span id="view-company-name" th:text="${KcBoard.company_name}"></span>-->
+<!--            <input type="text" id="edit-company-name" th:value="${KcBoard.company_name}" style="display:none;">-->
+<!--        </td>-->
+<!--    </tr>-->
+<!--    <tr>-->
+<!--        <th>regist_date</th>-->
+<!--        <td th:text="${KcBoard.regist_date}"></td>-->
+<!--    </tr>-->
+<!--    <tr>-->
+<!--        <th>approve_YN</th>-->
+<!--        <td>-->
+<!--            <span id="view-approve" th:text="${KcBoard.approve_YN}"></span>-->
+<!--            <textarea id="edit-approve" style="display:none;" th:text="${KcBoard.approve_YN}"></textarea>-->
+<!--        </td>-->
+<!--    </tr>-->
+<!--</table>-->
+<!--<button id="btn-edit">수정</button>-->
+<!--<button id="btn-save" style="display:none;">저장</button>-->
+<!--<button id="btn-delete" style="display:none;" th:attr="data-id=${KcBoard.member_num}">삭제</button>-->
+<!--<button id="btn-cancel" style="display:none;">수정취소</button>-->
+<!--<button id="btn-list">목록으로 돌아가기</button>-->
+<!--    <script th:inline="javascript">-->
+<!--        $(document).ready(function() {-->
+<!--            $('#btn-edit').on('click', function() {-->
+<!--                $('#btn-edit').hide();-->
+<!--                $('#btn-save, #btn-cancel, #btn-delete').show();-->
+<!--                $('span[id^=view-]').hide();-->
+<!--                $('input[id^=edit-], textarea[id^=edit-]').show();-->
+<!--            });-->
+
+<!--            $('#btn-cancel').on('click', function() {-->
+<!--                $('#btn-edit').show();-->
+<!--                $('#btn-save, #btn-cancel').hide();-->
+<!--                $('span[id^=view-]').show();-->
+<!--                $('input[id^=edit-], textarea[id^=edit-]').hide();-->
+<!--            });-->
+
+<!--            $('#btn-save').on('click', function(e) {-->
+<!--                e.preventDefault();-->
+<!--                const memberNum = '[[${KcBoard.member_num}]]';-->
+<!--                const data = {-->
+<!--                    company_num: $('#edit-company-num').val(),-->
+<!--                    company_name: $('#edit-company-name').val(),-->
+<!--                    approve_YN: $('#edit-approve').val()-->
+<!--                };-->
+
+<!--                $.ajax({-->
+<!--                    url: `/update/${memberNum}`,-->
+<!--                    type: 'POST',-->
+<!--                    data: data,-->
+<!--                    success: function(response) {-->
+<!--                        if (response.code === 200) {-->
+<!--                            alert(response.message);-->
+<!--                            $("#content").load("/list");-->
+<!--                        } else {-->
+<!--                            alert(response.message); // "이미 등록된 업체입니다."-->
+<!--                        }-->
+<!--                    },-->
+<!--                    error: function() {-->
+<!--                        alert("수정 실패");-->
+<!--                    }-->
+<!--                });-->
+<!--            });-->
+
+<!--            $('#btn-delete').on('click', function () {-->
+<!--                const member_num = '[[${KcBoard.member_num}]]';-->
+<!--                    if (confirm('정말 삭제하시겠습니까?')) {-->
+<!--                        $.ajax({-->
+<!--                            url: `/delete/${member_num}`,-->
+<!--                            type: 'GET',-->
+<!--                            success: function() {-->
+<!--                                alert("삭제되었습니다!");-->
+<!--                                $("#content").load("/list");-->
+<!--                            },-->
+<!--                            error: function() {-->
+<!--                                alert("삭제 실패");-->
+<!--                            }-->
+<!--                        });-->
+<!--                    }-->
+<!--                });-->
+
+<!--            $('#btn-list').on('click', function () {-->
+<!--                $("#content").load("/list");-->
+<!--            });-->
+<!--        });-->
+<!--    </script>-->
+<!--</div>-->
+<!--</body>-->
+<!--</html>-->

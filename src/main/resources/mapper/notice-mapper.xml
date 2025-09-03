@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="Notice">
+<select id="selectNoticeList" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="com.kc.kc_project.dto.NoticeDTO">
+    SELECT
+        b.board_num,
+        b.board_title,
+        m.company_name AS writer_name, -- temp 테이블의 업체명을 작성자명으로 사용
+        DATE_FORMAT(b.create_date, '%Y-%m-%d') AS create_date,
+        b.hit_count,
+        (SELECT COUNT(*) FROM kc_board_file WHERE board_num = b.board_num) AS file_count
+    FROM
+        kc_board b
+            LEFT JOIN
+        kc_member_temp m ON b.member_num = m.member_num
+    WHERE
+        b.board_type = #{boardType}
+    ORDER BY
+        b.board_num DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countAllNotices" resultType="int">
+    SELECT COUNT(*) FROM kc_board
+    WHERE board_type = #{boardType}
+    </select>
+
+    <select id="selectNoticeDetail" parameterType="long" resultType="com.kc.kc_project.dto.NoticeDTO">
+        SELECT
+            b.board_num,
+            b.board_title,
+            b.board_content,
+            m.company_name AS writer_name,
+            DATE_FORMAT(b.create_date, '%Y-%m-%d %H:%i') AS create_date,
+            b.hit_count,
+            -- 이전 글 번호와 제목
+            (SELECT board_num FROM kc_board
+             WHERE board_num &lt; #{board_num} AND board_type = b.board_type
+             ORDER BY board_num DESC LIMIT 1) as prev_num,
+            (SELECT board_title FROM kc_board
+            WHERE board_num &lt; #{board_num} AND board_type = b.board_type
+            ORDER BY board_num DESC LIMIT 1) as prev_title,
+            -- 다음 글 번호와 제목
+            (SELECT board_num FROM kc_board
+            WHERE board_num &gt; #{board_num} AND board_type = b.board_type
+            ORDER BY board_num ASC LIMIT 1) as next_num,
+            (SELECT board_title FROM kc_board
+            WHERE board_num &gt; #{board_num} AND board_type = b.board_type
+            ORDER BY board_num ASC LIMIT 1) as next_title
+        FROM
+            kc_board b
+            LEFT JOIN
+            kc_member_temp m ON b.member_num = m.member_num
+        WHERE
+            b.board_num = #{board_num}
+    </select>
+
+    <select id="selectNoticeFiles" parameterType="long" resultType="com.kc.kc_project.dto.NoticeFileDTO">
+        SELECT file_num, board_num, original_filename
+        FROM kc_board_file
+        WHERE board_num = #{board_num}
+    </select>
+
+    <update id="updateHitCount" parameterType="long">
+        UPDATE kc_board SET hit_count = hit_count + 1 WHERE board_num = #{board_num}
+    </update>
+
+    <select id="selectFileById" parameterType="long" resultType="com.kc.kc_project.dto.NoticeFileDTO">
+        SELECT
+            file_num,
+            board_num,
+            original_filename,
+            file_data
+        FROM
+            kc_board_file
+        WHERE
+            file_num = #{fileNum}
+    </select>
+
+    <delete id="deleteFilesByBoardNum" parameterType="long">
+        DELETE FROM kc_board_file WHERE board_num = #{board_num}
+    </delete>
+
+    <delete id="deleteNoticeById" parameterType="long">
+        DELETE FROM kc_board WHERE board_num = #{board_num}
+    </delete>
+
+    <update id="updateNotice" parameterType="com.kc.kc_project.dto.NoticeDTO">
+        UPDATE kc_board
+        SET
+            board_title = #{board_title},
+            board_content = #{board_content}
+        WHERE
+            board_num = #{board_num}
+    </update>
+
+    <delete id="deleteFilesByIds" parameterType="java.util.List">
+        DELETE FROM kc_board_file
+        WHERE file_num IN
+        <foreach item="id" collection="list" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="insertFile" parameterType="com.kc.kc_project.dto.NoticeFileDTO">
+        INSERT INTO kc_board_file
+            (board_num, original_filename, file_data)
+        VALUES
+            (#{board_num}, #{original_filename}, #{file_data})
+    </insert>
+
+    <insert id="insertNotice" parameterType="com.kc.kc_project.dto.NoticeDTO"
+            useGeneratedKeys="true" keyProperty="board_num">
+        INSERT INTO kc_board
+        (member_num, board_title, board_content, create_date, hit_count, board_type) VALUES
+        (#{member_num}, #{board_title}, #{board_content}, NOW(), 0, #{board_type})
+    </insert>
+</mapper>

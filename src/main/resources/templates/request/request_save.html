@@ -1,0 +1,93 @@
+<div th:fragment="saveFragment">
+    <div hidden="hidden"><p></p><br><p></p></div>
+    <h2>바우처 신청 외식업체 정보</h2>
+    <form id="saveRequestForm" enctype="multipart/form-data">
+        <label>기간</label>
+        <input type="hidden" id="app_period" name="app_period">
+        <input type="hidden" id="member_num" name="member_num"
+               th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
+        <select id="yearSelect" name="year"></select> 년
+        <select id="quarterSelect" name="quarter">
+            <option value="1">1분기</option>
+            <option value="2">2분기</option>
+            <option value="3">3분기</option>
+            <option value="4">4분기</option>
+        </select> <br>
+        <p>업체명</p>
+        <input type="text" id="company_name" name="company_name" maxlength="100"> <br>
+        <p>사업자등록번호</p>
+        <input type="text" id="company_num" name="company_num" maxlength="13" placeholder="숫자만 입력"> <br>
+        <p>증명서류</p> <p>필수첨부 서류 및 국산 김치 사용을 증명할 수 있는 자료를zip 파일로 등록해주세요. <br> *주의: 필수첨부 누락 시 반려됩니다.</p>
+        <br><p>필수청부 서류 안내 <br> 1. 바우처신청서류: 자료실에서 양식을 다운받아 작성해주세요. <br>2. 사업자 등록증 <br>3. 거래명세서 <br>4. 서류명1</p>
+        <br><input type="file" id="support_docs" name="support_docs" accept=".zip" value="+파일첨부"><br>
+        <button data-popup="return" type="button" id="return_page">목록</button>
+        <!--        <button hidden="hidden" id="request_cancel">신청취소</button>-->
+        <input data-popup="voucher" type="button" id="btnSave" value="바우처신청">
+
+    </form>
+    <script>
+        $(function() {
+            const yearSelect = document.getElementById("yearSelect");
+            const currentYear = new Date().getFullYear();
+
+            for (let i = 0; i < 5; i++) {
+                const year = currentYear + i;
+                const option = document.createElement("option");
+                option.value = year;
+                option.textContent = year;
+                yearSelect.appendChild(option);
+            }
+
+            yearSelect.value = currentYear;
+
+            const $requiredFields = $(
+                '#company_name, ' +
+                '#company_num, ' +
+                '#support_docs, ' +
+                '#supply_docs'
+            );
+            const $submitButton = $('#btnSave');
+
+            function validateForm() {
+                let allFilled = true;
+                $requiredFields.each(function() {
+                    if (!$(this).val() || $(this).val().trim() === '') {
+                        allFilled = false;
+                        return false;
+                    }
+                });
+
+                $submitButton.prop('disabled', !allFilled);
+            }
+
+            $requiredFields.on('keyup change paste input', function() {
+                validateForm();
+            });
+
+            $submitButton.parent().on('click', '#btnSaveAdjust:disabled', function() {
+                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
+            });
+
+            validateForm();
+
+            $('#company_num').on('input', function() {
+                let value = $(this).val().replace(/[^0-9]/g, '');
+                let formattedValue = '';
+
+                if (value.length > 3) {
+                    formattedValue += value.substring(0, 3) + '-';
+                    if (value.length > 7) {
+                        formattedValue += value.substring(3, 7) + '-';
+                        formattedValue += value.substring(7, 11);
+                    } else {
+                        formattedValue += value.substring(3);
+                    }
+                } else {
+                    formattedValue = value;
+                }
+
+                $(this).val(formattedValue);
+            });
+        });
+    </script>
+</div>

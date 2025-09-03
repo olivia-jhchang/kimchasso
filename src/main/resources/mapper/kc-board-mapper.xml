@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="KcBoard">
+    <select id="findAll" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        select member_num,company_num, company_name, phone_num,  date_format(regist_date, "%Y-%m-%d") as regist_date, approve_YN
+        from kc_member
+        order by member_num desc
+    </select>
+
+    <select id="distinctComNm" parameterType="com.kc.kc_project.dto.KcBoardDTO" resultType="int">
+        SELECT COUNT(*)
+        FROM kc_member
+        WHERE company_num = #{company_num}
+        <if test="member_num != null">
+            AND member_num != #{member_num}
+        </if>
+    </select>
+
+    <select id="findPage" parameterType="map" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        SELECT member_num, company_num, company_name, approve_YN,
+               DATE_FORMAT(regist_date, "%Y-%m-%d") AS regist_date
+        FROM kc_member
+        ORDER BY member_num DESC
+            LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countSearch" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="int">
+        SELECT COUNT(*)
+        FROM kc_member
+        <where>
+            <if test="startDate != null and startDate != ''">
+                AND regist_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND regist_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+            <if test="keyword != null and keyword != '' and searchType != null and searchType != ''">
+                AND ${searchType} LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="approveYN != null and approveYN != ''">
+                AND approve_YN = #{approveYN}
+            </if>
+        </where>
+    </select>
+
+    <select id="search" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        SELECT member_num, company_num, company_name, phone_num, approve_YN,
+        DATE_FORMAT(regist_date, "%Y-%m-%d") as regist_date
+        FROM kc_member
+        <where>
+            <if test="startDate != null and startDate != ''">
+                AND regist_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND regist_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+            <if test="keyword != null and keyword != '' and searchType != null and searchType != ''">
+                AND ${searchType} LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="approveYN != null and approveYN != ''">
+                AND approve_YN = #{approveYN}
+            </if>
+        </where>
+        ORDER BY regist_date DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM kc_member
+    </select>
+
+    <select id="findById" parameterType="Long" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        SELECT
+            kmt.manager_phone,
+            kmt.email,
+            kmt.phone_promo,
+            kmt.email_promo,
+
+            km.member_num,
+            km.company_name,
+            km.company_num,
+            km.ceo_name,
+            km.phone_num,
+            km.approve_YN,
+            date_format(km.regist_date, "%Y-%m-%d") as regist_date,
+            date_format(km.status_updatedate, "%Y-%m-%d") as status_updatedate
+        FROM
+            kc_member km
+                LEFT JOIN
+            kc_member_temp kmt ON km.company_num = kmt.company_num
+        WHERE
+            km.member_num = #{member_num}
+    </select>
+
+    <select id="findById_temp" parameterType="Long" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        select member_num, company_num, phone_num, company_name, manager_phone, email, approve_YN, date_format(regist_date, "%Y-%m-%d") as regist_date, email_promo, phone_promo
+        from kc_member_temp
+        where member_num=#{member_num}
+    </select>
+
+    <insert id="save" parameterType="com.kc.kc_project.dto.KcBoardDTO">
+        insert into kc_member(company_num, company_name, phone_num, regist_date, approve_YN)
+        values(#{company_num}, #{company_name}, #{phone_num}, now(), 'N')
+    </insert>
+
+    <update id="update" parameterType="com.kc.kc_project.dto.KcBoardDTO">
+        update kc_member
+        set company_num=#{company_num}, company_name=#{company_name}, approve_YN=#{approve_YN}, phone_promo=#{phone_promo}, email_promo=#{email_promo}
+        where member_num=#{member_num}
+    </update>
+
+    <update id="update_temp" parameterType="com.kc.kc_project.dto.KcBoardDTO">
+        update kc_member_temp
+        set approve_YN=#{approve_YN}, phone_promo=#{phone_promo}, email_promo=#{email_promo}
+        where member_num=#{member_num}
+    </update>
+
+    <delete id="delete" parameterType="Long">
+        delete from kc_member
+        where member_num=#{member_num}
+    </delete>
+
+    <select id="searchSuppliers" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        SELECT
+        member_num,
+        company_name,
+        company_num,
+        phone_num,
+        approve_YN,
+        DATE_FORMAT(status_updatedate, "%Y-%m-%d") as status_updatedate,
+        DATE_FORMAT(regist_date, "%Y-%m-%d") as regist_date
+        FROM
+        kc_member
+        <where>
+            <if test="approve_status != null and approve_status != ''">
+                AND approve_YN = #{approve_status}
+            </if>
+        </where>
+        ORDER BY
+        member_num DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countSuppliers" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="int">
+        SELECT
+        COUNT(*)
+        FROM
+        kc_member
+        <where>
+            <if test="approve_status != null and approve_status != ''">
+                AND approve_YN = #{approve_status}
+            </if>
+        </where>
+    </select>
+
+    <select id="findTempRegistDateByCompanyNum" parameterType="String" resultType="String">
+        SELECT DATE_FORMAT(regist_date, "%Y-%m-%d")
+        FROM kc_member_temp
+        WHERE company_num = #{company_num}
+        ORDER BY member_num ASC
+        LIMIT 1
+    </select>
+
+    <update id="updateSupply" parameterType="com.kc.kc_project.dto.KcBoardDTO">
+        UPDATE kc_member
+        SET
+        company_name = #{company_name},
+        company_num = #{company_num},
+        ceo_name = #{ceo_name},
+        phone_num = #{phone_num},
+        approve_YN = #{approve_YN},
+        reject_reason = #{reject_reason, jdbcType=VARCHAR},
+        status_updatedate = NOW()
+        WHERE
+        member_num = #{member_num}
+    </update>
+
+    <insert id="createNewSupply" parameterType="com.kc.kc_project.dto.KcBoardDTO">
+        INSERT INTO kc_member
+        (company_name, company_num, ceo_name, phone_num, approve_YN, regist_date, status_updatedate)
+        VALUES
+            (#{company_name}, #{company_num}, #{ceo_name, jdbcType=VARCHAR}, #{phone_num}, #{approve_YN}, NOW(), NOW())
+    </insert>
+
+    <update id="updateMemberCompletion" parameterType="com.kc.kc_project.dto.KcBoardDTO">
+        UPDATE kc_member_temp
+        SET
+            complete_adjust = #{complete_adjust},
+            deposit_date = #{deposit_date}
+        WHERE
+            member_num = #{member_num}
+    </update>
+
+    <update id="updateTotalCompletedAmount" parameterType="long">
+        UPDATE
+            kc_member_temp
+        SET
+            complete_adjust = (
+                SELECT IFNULL(SUM(complete_adjust), 0)
+                FROM adjust_request
+                WHERE member_num = #{memberNum} AND approve_status = 'E'
+            )
+        WHERE
+            member_num = #{memberNum}
+    </update>
+
+    <select id="findMemberNumByCompanyNum" parameterType="String" resultType="long">
+        SELECT member_num FROM kc_member_temp WHERE company_num = #{companyNum}
+    </select>
+
+    <update id="updateCeoName" parameterType="map">
+        UPDATE kc_member SET ceo_name = #{ceo_name} WHERE company_num = #{company_num}
+    </update>
+</mapper>

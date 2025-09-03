@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>관리자 페이지</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        .choice-wrap {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .choice {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        #adminForm input[type="radio"] { /* <-- #adminForm 추가 */
+            display: none;
+        }
+        #adminForm input[type="radio"]:checked + .choice { /* <-- #adminForm 추가 */
+            border-color: #007bff;
+            background-color: #007bff;
+            color: white;
+        }
+        #admin-content {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+    </style>
+</head>
+<body>
+<form id="adminForm">
+    <div class="choice-wrap">
+        <label>
+            <input type="radio" name="option_admin" value="1">
+            <div class="choice">바우처현황</div>
+        </label>
+        <label>
+            <input type="radio" name="option_admin" value="2">
+            <div class="choice">바우처신청관리</div>
+        </label>
+        <label>
+            <input type="radio" name="option_admin" value="3">
+            <div class="choice">정산신청관리</div>
+        </label>
+        <label>
+            <input type="radio" name="option_admin" value="4">
+            <div class="choice">공급업체관리</div>
+        </label>
+    </div>
+</form>
+
+<div id="admin-content">
+    <p>옵션을 선택하세요.</p>
+</div>
+<div th:replace="~{common/request_popup :: popupFragment}"></div>
+
+
+<script>
+    var currentOption = 1;
+
+    $(document).ready(function() {
+        // $("input[name='option_admin'][value='1']").prop('checked', true).trigger('change');
+
+        currentOption = '1';
+        $("input[name='option_admin'][value='1']").prop('checked', true);
+        $("#admin-content").load("/admin/option/1");
+    });
+
+
+    // 옵션 탭 변경 시
+    $(document).off('change.adminNav').on("change", "input[name='option_admin']", function() {
+        currentOption = $(this).val();
+        const url = "/admin/option/" + currentOption;
+
+        $(document).off('.adminSubPage');
+
+        $("#admin-content").empty().load(url);
+    });
+
+    // 검색 폼 제출 시
+    $(document).off('submit.adminSearch').on('submit.adminSearch', "#admin-content #searchForm", function(e) {
+        e.preventDefault();
+        if (!currentOption) {
+            alert("먼저 옵션을 선택하세요.");
+            return;
+        }
+        const params = $(this).serialize();
+        $("#admin-content").load(`/admin/option/${currentOption}?${params}`);
+    });
+
+    // 페이징 링크 클릭 시
+    $(document).off('click.adminPaging').on('click.adminPaging', "#admin-content .pagination a", function(e) {
+        e.preventDefault();
+        const url = $(this).attr("href");
+        $("#admin-content").load(url);
+    });
+
+    // 목록의 행 클릭 시 (상세 페이지 로드)
+    $(document).off('click.adminRow').on('click.adminRow', "#admin-content .row-click", function() {
+        const requestId = $(this).data("id");
+        const option = $(this).data("option") || currentOption;
+        if (!option) return;
+        const url = `/admin/detail/${option}/${requestId}`;
+        $("#admin-content").load(url);
+    });
+
+    // 공급업체 목록의 '신규등록' 버튼 클릭 시
+    $(document).off('click.adminNewSupply').on('click.adminNewSupply', "#admin-content #newSupplyBtn", function() {
+        $("#admin-content").load('/admin/supply/new');
+    });
+
+    //바우처 현황의 설정 버튼 클릭
+    $(document).off('click.adminSettings').on('click.adminSettings', '#admin-content #settings-link-btn', function(e) {
+        e.preventDefault();
+        const url = $(this).attr('href');
+        $("#admin-content").load(url);
+    });
+
+    // 모든 상세/신규 폼 제출 시 (팝업 띄우기)
+    $(document).off('submit.adminForm').on('submit.adminForm', "#admin-content #approveForm, #admin-content #supplyDetailForm, #admin-content #adjustCompleteForm, #admin-content #newSupplyForm, #admin-content #settings-form", function(e) {
+        e.preventDefault();
+        $("#admin-popup-save, #admin-popup-overlay").show();
+    });
+
+    // 상세 페이지의 '목록으로' 버튼 클릭 시
+    $(document).off('click.adminBack').on('click.adminBack', "#admin-content #backBtn", function() {
+        $("#admin-popup-return, #admin-popup-overlay").show();
+    });
+
+    $(document).off('click.adminExcelNav').on('click.adminExcelNav', '#admin-content #excel-upload-btn', function(e) {
+        e.preventDefault();
+        const url = $(this).attr('href');
+        $("#admin-content").load(url);
+    });
+
+    // 상세 페이지의 상태 관련 라디오 버튼 변경 시
+    $(document).off('change.adminRadio').on('change.adminRadio', "#admin-content input[name='approve_status'], #admin-content input[name='approve_YN']", function() {
+        const name = $(this).attr('name');
+
+        if (name === 'approve_YN') { // 공급업체 상세 페이지의 경우
+            const $reasonTextarea = $("#admin-content #rejectReason");
+            if ($(this).val() === 'N') {
+                $reasonTextarea.prop('disabled', false);
+            } else {
+                $reasonTextarea.prop('disabled', true).val('');
+            }
+        } else { // 바우처, 정산 상세 페이지의 경우
+            const $inputField = $("#admin-content #reasonOrMoney");
+            $inputField.prop('disabled', false);
+            if ($(this).val() === 'Y') {
+                const placeholder = (currentOption === '2') ? '지원금액' : '정산금액';
+                $inputField.attr('placeholder', placeholder + '을 입력하세요 (숫자만)');
+                $inputField.attr('type', 'number');
+            } else {
+                $inputField.attr('placeholder', '반려 사유를 입력하세요');
+                $inputField.attr('type', 'text');
+            }
+        }
+    });
+
+    // 팝업의 '확인' 버튼 클릭 시 (공급업체 로직 추가)
+    $(document).off('click.adminPopupConfirm').on('click.adminPopupConfirm', ".admin-popup-confirm", function() {
+        const action = $(this).data("action");
+
+        if (action === "save") {
+            const $form = $("#admin-content form:first"); // 현재 로드된 폼을 찾음
+            let ajaxUrl = '';
+            let ajaxData = {};
+            let ajaxContentType = 'application/json'; // 기본 Content-Type
+
+            // 현재 탭(currentOption)에 따라 URL과 보낼 데이터를 분기
+            if (currentOption === '2') { // 바우처 상세 (수정)
+                ajaxUrl = '/admin/voucher/updateStatus';
+                ajaxData = JSON.stringify({
+                    request_num: $form.find('input[name="request_num"]').val(),
+                    approve_status: $form.find('input[name="approve_status"]:checked').val(),
+                    supply_money: $form.find('input[name="approve_status"]:checked').val() === 'Y' ? $form.find('#reasonOrMoney').val() : null,
+                    reject_reason: $form.find('input[name="approve_status"]:checked').val() === 'N' ? $form.find('#reasonOrMoney').val() : null
+                });
+            } else if (currentOption === '3') { // 정산 상세 (수정)
+                ajaxUrl = '/admin/adjust/updateStatus';
+                ajaxData = JSON.stringify({
+                    request_num: $form.find('input[name="request_num"]').val(),
+                    approve_status: $form.find('input[name="approve_status"]:checked').val(),
+                    adjust_money: $form.find('input[name="approve_status"]:checked').val() === 'Y' ? $form.find('#reasonOrMoney').val() : null,
+                    reject_reason: $form.find('input[name="approve_status"]:checked').val() === 'N' ? $form.find('#reasonOrMoney').val() : null
+                });
+            } else if (currentOption === '4') { // 공급업체 (수정)
+                ajaxUrl = '/admin/supply/update';
+                ajaxData = $form.serialize();
+                ajaxContentType = 'application/x-www-form-urlencoded; charset=UTF-8';
+            }
+
+            //option=1 의경우 상세페이지
+            if ($form.attr('id') === 'adjustCompleteForm') {
+                ajaxUrl = '/admin/adjust/complete';
+                ajaxData = JSON.stringify({
+                    request_num: $form.find('input[name="request_num"]').val(),
+                    member_num: $form.find('input[name="member_num"]').val(),
+                    complete_adjust: $form.find('input[name="complete_adjust"]').val(),
+                    deposit_date: $form.find('input[name="deposit_date"]').val()
+                });
+                ajaxContentType = 'application/json';
+            }
+
+            if (!ajaxUrl) return; // 처리할 URL이 없으면 중단
+
+            // AJAX 요청 실행
+            $.ajax({
+                type: 'POST',
+                url: ajaxUrl,
+                contentType: ajaxContentType,
+                data: ajaxData,
+                success: function (response) {
+                    alert(response);
+                    const returnOption = ($form.attr('id') === 'adjustCompleteForm') ? '1' : currentOption;
+                    $("#admin-content").load(`/admin/option/${returnOption}`);
+                },
+                error: function (xhr) { alert('오류: ' + xhr.responseText); },
+                complete: function() {
+                    $(".popup-wrap, #admin-popup-overlay").hide();
+                }
+            });
+
+        } else if (action === "return") {
+            $("#admin-content").load(`/admin/option/${currentOption}`);
+            $(".popup-wrap, #admin-popup-overlay").hide();
+
+        } else if (action === "excel-save") {
+            const fileInput = $('#excel-file-input')[0];
+            const year = $('#year-select').val();
+            const quarter = $('#quarter-select').val();
+
+            const formData = new FormData();
+            formData.append('excelFile', fileInput.files[0]);
+            formData.append('app_period', `${year}/${quarter}`);
+
+            $.ajax({
+                type: "POST",
+                url: "/admin/adjust/excel/save",
+                data: formData,
+                processData: false, contentType: false,
+                success: function(response) {
+                    alert(response);
+                    $("#admin-content").load('/admin/option/1');
+                },
+                error: function(xhr) { alert("등록 실패: " + xhr.responseText); }
+            });
+        }
+    });
+
+    // 팝업의 '취소/닫기' 버튼 클릭 시
+    $(document).off('click.adminPopupClose').on('click.adminPopupClose', ".admin-popup-close, #admin-popup-overlay", function() {
+        $(".popup-wrap, #admin-popup-overlay").hide();
+    });
+</script>
+</body>
+</html>

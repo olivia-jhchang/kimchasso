@@ -1,0 +1,44 @@
+<div th:if="${notice != null}">
+    <div class="notice-header">
+        <h2 th:text="${notice.board_title}"></h2>
+        <div class="info">
+            <span>작성자: <span th:text="${notice.writer_name}"></span></span> |
+            <span>작성일: <span th:text="${notice.create_date}"></span></span> |
+            <span>조회수: <span th:text="${notice.hit_count}"></span></span>
+        </div>
+    </div>
+
+    <div class="notice-content" th:utext="${notice.board_content}"></div>
+
+    <div class="notice-attachments" th:if="${not #lists.isEmpty(notice.files)}">
+        <h4>첨부파일</h4>
+        <ul>
+            <li th:each="file : ${notice.files}">
+                <a th:href="@{/customer/archive/file/{fileNum}(fileNum=${file.file_num})}" th:text="${file.original_filename}"></a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="notice-footer">
+        <div class="nav-buttons">
+            <a th:if="${notice.prev_num != null}" th:href="@{/customer/archive/{id}(id=${notice.prev_num})}" class="cs-link">
+                <span>▲ 이전글</span> <span th:text="${notice.prev_title}"></span>
+            </a>
+            <div th:if="${notice.prev_num == null}"><span>▲ 이전글이 없습니다.</span></div>
+
+            <a th:if="${notice.next_num != null}" th:href="@{/customer/archive/{id}(id=${notice.next_num})}" class="cs-link">
+                <span>▼ 다음글</span> <span th:text="${notice.next_title}"></span>
+            </a>
+            <div th:if="${notice.next_num == null}"><span>▼ 다음글이 없습니다.</span></div>
+        </div>
+
+        <div th:if="${session.role == 'ADMIN'}" class="admin-buttons">
+            <a th:href="@{/customer/archive/modify/{id}(id=${notice.board_num})}" class="cs-link">수정</a>
+            <button type="button" id="deleteArchiveBtn" th:data-id="${notice.board_num}" data-board-type="archive">삭제</button>
+        </div>
+
+        <div class="list-button-wrap">
+            <button type="button" id="backBtn" data-board-type="archive">목록</button>
+        </div>
+    </div>
+</div>

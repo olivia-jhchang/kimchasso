@@ -1,0 +1,45 @@
+<div>
+    <div th:if="${session.role == 'ADMIN'}" style="text-align: right; margin-bottom: 10px;">
+        <a th:href="@{/customer/archive/write}" class="cs-link">
+            <button type="button" id="writeNoticeBtn">글쓰기</button>
+        </a>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>No.</th>
+            <th>제목</th>
+            <th>작성자</th>
+            <th>작성일</th>
+            <th>조회수</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(archiveList)}">
+            <td colspan="5">등록된 질문이 없습니다.</td>
+        </tr>
+        <tr th:each="archive : ${archiveList}"
+            class="clickable-row"
+            th:data-href="@{/customer/archive/{id}(id=${archive.board_num})}">
+            <td th:text="${archive.board_num}"></td>
+            <td>
+                <span th:text="${archive.board_title}"></span>
+                <span th:if="${archive.file_count > 0}">📎</span>
+            </td>
+            <td th:text="${archive.writer_name}"></td>
+            <td th:text="${archive.create_date}"></td>
+            <td th:text="${archive.hit_count}"></td>
+        </tr>
+        </tbody>
+
+        <div class="pagination">
+        </div>
+    </table>
+</div>
+
+<style>
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+    th { background-color: #f2f2f2; }
+</style>

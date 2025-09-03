@@ -1,0 +1,71 @@
+<div id="mypage-popup-bg">
+    <div id="mypage-popup">
+        <h2>이미 가입된 회원입니다.</h2>
+        <p>가입된 정보로 로그인 해주세요.</p>
+        <div style="margin-top: 20px;">
+            <a id="btn-login-load">로그인하기</a>
+            <button onclick="closePopup()">닫기</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    #mypage-popup-bg {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+
+    #mypage-popup {
+        background: #fff;
+        padding: 30px 40px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 0 15px rgba(0,0,0,0.3);
+        max-width: 400px;
+        font-family: Arial, sans-serif;
+    }
+
+    #mypage-popup button,
+    #mypage-popup a {
+        margin: 5px;
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: #fff;
+        text-decoration: none;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    #mypage-popup a:hover,
+    #mypage-popup button:hover {
+        background-color: #0056b3;
+    }
+</style>
+
+<script>
+    function closePopup() {
+        document.getElementById("mypage-popup-bg")?.remove();
+    }
+
+
+    document.addEventListener("click", function(e) {
+        const bg = document.getElementById("mypage-popup-bg");
+        if (e.target === bg) {
+            bg.remove();
+        }
+    });
+
+    document.getElementById("btn-login-load").addEventListener("click", function() {
+        closePopup();
+        $("#content").load("/login/loginForm");
+    });
+</script>

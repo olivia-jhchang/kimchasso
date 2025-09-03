@@ -1,0 +1,158 @@
+<div th:fragment="detailFragment">
+    <div th:if="${request.approve_status == 'N'}">
+        <p>반려 사유</p><br>
+        <p th:text="${request.reject_reason}"></p>
+    </div>
+    <h2>정산 신청 외식업체 정보</h2>
+    <form id="saveAdjustForm" enctype="multipart/form-data" th:object="${request}">
+        <label>기간</label>
+        <input type="hidden" id="app_period_adjust" name="app_period" th:value="*{app_period}">
+        <input type="hidden" id="member_num_adjust" name="member_num"
+               th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
+
+        <select id="yearSelectAdjust" name="year"></select> 년
+        <select id="quarterSelectAdjust" name="quarter">
+            <option value="1">1분기</option>
+            <option value="2">2분기</option>
+            <option value="3">3분기</option>
+            <option value="4">4분기</option>
+        </select> <br>
+
+        <p>업체명</p>
+        <input type="text" id="company_name_adjust" name="company_name" th:value="*{company_name}"  maxlength="100"> <br>
+
+        <p>사업자등록번호</p>
+        <input type="text" id="company_num_adjust" name="company_num" th:value="*{company_num}" maxlength="13" placeholder="숫자만 입력"> <br>
+
+        <p>증명서류</p>
+        <p>정산 신청 관련 증빙자료를 zip 파일로 등록해주세요. <br>
+            *주의: 필수첨부 누락 시 반려됩니다.</p>
+
+        <br><p>필수첨부 서류 안내 <br>
+        1. 정산 신청서류 (자료실에서 양식 다운) <br>
+        2. 사업자 등록증 <br>
+        3. 거래명세서 <br>
+        4. 기타 증빙 자료
+    </p>
+        <br>
+        <div class="file-attachment-area">
+            <div id="existing-file-view-support" th:if="${request.file_exists > 0}">
+                <span th:text="*{originalFilename}" style="margin-right: 10px;"></span>
+                <a th:href="@{/request/file_adjust/{id}(id=*{request_num}, fileType='support_docs')}">다운로드</a>
+                <button type="button" class="delete-existing-file-btn" data-type="support" data-popup="delete-file" data-target-prefix="support">삭제</button>
+            </div>
+            <div id="new-file-upload-view-support" th:style="${request.file_exists > 0} ? 'display:none;' : ''">
+                <input type="file" name="support_docs">
+            </div>
+        </div>
+        <input type="hidden" id="delete_support_docs" name="delete_support_docs" value="false">
+        <input type="hidden" id="request_num_adjust" name="request_num" th:value="*{request_num}">
+
+        <br><h2>김치공급증명</h2>
+        <p>증명서류</p><p>필수첨부 서류 및 김치 공급을 증명할 수 있는 자료를zip 파일로 등록해주세요.</p><br>
+        <p>*주의: 필수정보 누락 시 반려됩니다.</p><br>
+        <div>
+            <h3>필수첨부 서류 안내</h3><br>
+            <p>1. 공급 증명서류 : 자료실에서 양식을 다운받아 작성해주세요.</p>
+            <p>2. 그 외 증명 서류</p>
+        </div>
+        <div class="file-attachment-area">
+            <div id="existing-file-view-supply" th:if="${request.file_exists_supply > 0}">
+                <span th:text="*{supplyOriginalFilename}" style="margin-right: 10px;"></span>
+                <a th:href="@{/request/file_adjust/{id}(id=*{request_num}, fileType='supply_docs')}">다운로드</a>
+                <button type="button" class="delete-existing-file-btn" data-type="supply" data-popup="delete-file" data-target-prefix="supply">삭제</button>
+            </div>
+
+            <div id="new-file-upload-view-supply" th:style="${request.file_exists_supply > 0} ? 'display:none;' : ''">
+                <input type="file" name="supply_docs">
+            </div>
+        </div>
+        <input type="hidden" id="delete_supply_docs" name="delete_supply_docs" value="false">
+        <button type="button" id="return_page_adjust" data-popup="return">목록</button>
+        <button data-popup="cancel" id="request_cancel_adjust">신청취소</button>
+        <input type="button" id="btnSaveAdjust" data-popup="adjust" value="수정하기">
+    </form>
+
+    <script>
+        $(function(){
+            const yearSelect = document.getElementById("yearSelectAdjust");
+            const currentYear = new Date().getFullYear();
+
+            for (let i = 0; i < 10; i++) {
+                const year = currentYear + i;
+                const option = document.createElement("option");
+                option.value = year;
+                option.textContent = year;
+                yearSelect.appendChild(option);
+            }
+
+            yearSelect.value = currentYear;
+
+            const $requiredFields = $(
+                '#company_name_adjust, ' +
+                '#company_num_adjust, ' +
+                'input[name="support_docs"], ' +
+                'input[name="supply_docs"]'
+            );
+            const $submitButton = $('#btnSaveAdjust');
+
+            function validateForm() {
+                let allFilled = true;
+
+                if (!$('#company_name_adjust').val() || !$('#company_num_adjust').val()) {
+                    allFilled = false;
+                }
+
+                //기존 파일 존재 & 새파일 선택
+                const supportFileExists = $('#existing-file-view-support').is(':visible');
+                const newSupportFileSelected = $('input[name="support_docs"]').val() !== '';
+                if (!supportFileExists && !newSupportFileSelected) {
+                    allFilled = false;
+                }
+
+                //파일 확인 기존 파일 존재 & 새파일 선택
+                const supplyFileExists = $('#existing-file-view-supply').is(':visible');
+                const newSupplyFileSelected = $('input[name="supply_docs"]').val() !== '';
+                if (!supplyFileExists && !newSupplyFileSelected) {
+                    allFilled = false;
+                }
+
+                //최종 결과에 따라 버튼 활성화/비활성화
+                $submitButton.prop('disabled', !allFilled);
+            }
+
+            $('#saveAdjustForm').on('keyup change paste input', 'input', function() {
+                validateForm();
+            });
+
+            // 첨부파일에서 삭제 버튼 클릭 시에도 유효성 검사 다시 실행
+            $('.delete-existing-file-btn').on('click', function() {
+                setTimeout(validateForm, 100);
+            });
+
+
+            $submitButton.parent().on('click', '#btnSaveAdjust:disabled', function() {
+                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
+            });
+
+            $('#company_num_adjust').on('input', function() {
+                let value = $(this).val().replace(/[^0-9]/g, '');
+                let formattedValue = '';
+
+                if (value.length > 3) {
+                    formattedValue += value.substring(0, 3) + '-';
+                    if (value.length > 7) {
+                        formattedValue += value.substring(3, 7) + '-';
+                        formattedValue += value.substring(7, 11);
+                    } else {
+                        formattedValue += value.substring(3);
+                    }
+                } else {
+                    formattedValue = value;
+                }
+
+                $(this).val(formattedValue);
+            });
+        });
+    </script>
+</div>

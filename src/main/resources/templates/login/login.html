@@ -1,0 +1,130 @@
+<div id="content">
+    <form id="frm_login" method="post">
+        <label for="userName">회사명</label>
+        <input type="text" id="userName" name="userName" class="login-required">
+        <label for="userNm">사업자등록번호</label>
+        <input type="text" id="userNm" name="userNm" class="login-required">
+        <label for="userPn">담당자 연락처</label>
+        <input type="text" id="userPn" name="userPn" class="login-required">
+        <div class="checkbox"></div>
+        <button type="button" id="btn_signin">로그인</button>
+        <button type="button" id="btn_regist">회원가입</button>
+    </form>
+</div>
+
+<script type="text/javascript">
+    $(document).on("click", "#btn_regist", function() {
+        $("#content").load("/register");
+    });
+
+    var loginForm = {
+        init: function() {
+            this.bind();
+            this.validate();
+        },
+        bind: function() {
+            const self = this; // this를 self에 할당하여 스코프 문제 방지
+
+            $("#btn_signin").on('click', function(){
+                self.signin();
+            });
+
+            $(".login-required").on('keyup change paste input', function() {
+                self.validate();
+            });
+
+            $("#userNm").on('input', function() {
+                let value = $(this).val().replace(/[^0-9]/g, '');
+                let formattedValue = '';
+
+                if (value.length > 3) {
+                    formattedValue += value.substring(0, 3) + '-';
+                    if (value.length > 7) {
+                        formattedValue += value.substring(3, 7) + '-';
+                        formattedValue += value.substring(7, 11);
+                    } else {
+                        formattedValue += value.substring(3);
+                    }
+                } else {
+                    formattedValue = value;
+                }
+                $(this).val(formattedValue);
+            });
+
+            $("#userPn").on('input', function() {
+                let value = $(this).val().replace(/[a-zA-Zㄱ-ㅎㅏ-ㅣ가-힣]/g, '');
+                $(this).val(value);
+            });
+        },
+        validate: function() {
+            const $requiredFields = $('.login-required');
+            const $loginButton = $('#btn_signin');
+            let allFilled = true;
+
+            $requiredFields.each(function() {
+                if ($(this).val().trim() === '') {
+                    allFilled = false;
+                    return false;
+                }
+            });
+            $loginButton.prop('disabled', !allFilled);
+        },
+        signin: function() {
+            $.ajax({
+                url: '/login',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    company_name: $("#userName").val(),
+                    company_num: $("#userNm").val(),
+                    phone_num: $("#userPn").val()
+                },
+                success: function(res){
+                    if(res.code == '200'){
+                        alert(res.message);
+                        location.replace("/");
+                    } else {
+                        $.get('/common/failedlogin', function(html){
+                            $('body').append(html);
+
+                            $('#close-btn').on('click', function(){
+                                $('#failedlogin-bg').remove();
+                            });
+
+                            $('#failedlogin-bg').on('click', function(e){
+                                if(e.target === this) $(this).remove();
+                            });
+
+                            $('#signup-btn').on('click', function(){
+                                $('#failedlogin-bg').remove();
+                                $('#content').load('/register');
+                            });
+                        });
+                    }
+                },
+                error: function(){
+                    $.get('/common/failedlogin', function(html){
+                        $('body').append(html);
+
+                        $('#close-btn').on('click', function(){
+                            $('#failedlogin-bg').remove();
+                        });
+
+                        $('#failedlogin-bg').on('click', function(e){
+                            if(e.target === this) $(this).remove();
+                        });
+
+                        $('#signup-btn').on('click', function(){
+                            $('#failedlogin-bg').remove();
+                            $('#content').load('/register');
+                        });
+                    });
+                }
+            });
+        }
+    };
+
+    $(function(){
+        loginForm.init();
+    });
+</script>

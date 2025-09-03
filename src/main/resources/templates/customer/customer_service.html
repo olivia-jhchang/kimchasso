@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>고객 안내</title>
+    <style>
+        .choice-wrap {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 0 20px; /* 좌우 여백 추가 */
+        }
+        .choice {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        /* 이 페이지에서는 라디오 버튼을 숨깁니다. */
+        .customer-nav-form input[type="radio"] {
+            display: none;
+        }
+        .customer-nav-form input[type="radio"]:checked + .choice {
+            border-color: #007bff;
+            background-color: #007bff;
+            color: white;
+        }
+        /* 내용이 표시될 영역 스타일 */
+        #customer-content {
+            margin-top: 20px;
+            border-top: 1px solid #ddd; /* 상단 구분선 */
+            padding: 20px;
+            background: #fafafa;
+        }
+    </style>
+</head>
+<body>
+
+<form class="customer-nav-form">
+    <div class="choice-wrap">
+        <label>
+            <input type="radio" name="customer_option" value="notice" checked>
+            <div class="choice">공지사항</div>
+        </label>
+        <label>
+            <input type="radio" name="customer_option" value="faq">
+            <div class="choice">자주묻는질문</div>
+        </label>
+        <label>
+            <input type="radio" name="customer_option" value="archive">
+            <div class="choice">자료실</div>
+        </label>
+        <label>
+            <input type="radio" name="customer_option" value="inquiry">
+            <div class="choice">1:1 문의</div>
+        </label>
+    </div>
+</form>
+
+<div id="customer-content">
+</div>
+<script>
+    (function($) {
+        let popupContext = {};
+        const $customerContent = $('#customer-content');
+
+        // 콘텐츠 로드 함수
+        function loadCustomerContent(option) {
+            $(document).off('.csSubPage');
+            $customerContent.load('/customer/' + option);
+        }
+
+        // 1. 탭 메뉴 변경
+        $('input[name="customer_option"]').change(function() {
+            loadCustomerContent($(this).val());
+        });
+
+        // 2. 페이지 이동 링크 및 행 클릭 처리
+        $customerContent.off('click.csNav').on('click.csNav', 'a.cs-link, .clickable-row', function(e) {
+            e.preventDefault();
+            const url = $(this).hasClass('clickable-row') ? $(this).data('href') : $(this).attr('href');
+            if (url) {
+                $customerContent.load(url);
+            }
+        });
+
+        // 3. 팝업을 띄우는 버튼 기능
+        $customerContent.off('click.csPopupTrigger').on('click.csPopupTrigger', '#backBtn, #cancelBtn, #deleteNoticeBtn, #deleteFaqBtn, #deleteArchiveBtn', function(e) {
+            e.stopPropagation(); // 다른 이벤트와의 충돌 방지
+            const buttonId = $(this).attr('id');
+
+            if (buttonId === 'backBtn' || buttonId === 'cancelBtn') {
+                popupContext.boardType = $(this).data('board-type');
+                $("#cs-popup-return, #popup-overlay").show();
+            } else if (buttonId.startsWith('delete')) {
+                popupContext.boardNum = $(this).data('id');
+                popupContext.boardType = $(this).data('board-type');
+                $("#cs-popup-delete, #popup-overlay").show();
+            }
+        });
+
+        // 4. 수정 폼 '제출(submit)' 시 -> 팝업 띄우기
+        $customerContent.off('submit.csUpdate').on('submit.csUpdate', '#modifyNoticeForm, #modifyFaqForm, #modifyArchiveForm', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $("#cs-popup-update, #popup-overlay").show();
+        });
+
+        // 5. 페이지 전역 팝업 버튼 이벤트 (document에 등록)
+        $(document).off('click.csPopup').on('click.csPopupConfirm', '.cs-popup-confirm, .cs-popup-close, #popup-overlay', function(e) {
+            if ($customerContent.length === 0) return; // 고객안내 페이지가 아니면 실행 안 함
+            e.stopPropagation();
+            const action = $(this).data('action');
+
+            if (action === 'return') {
+                // const boardType = window.location.hash.includes('faq') ? 'faq' : 'notice';
+                // $customerContent.load(`/customer/${boardType}`);
+                if (popupContext.boardType) {
+                    $customerContent.load(`/customer/${popupContext.boardType}`);
+                }
+            } else if (action === 'delete') {
+                const deleteUrl = '/customer/' + popupContext.boardType + '/' + popupContext.boardNum;
+                const returnUrl = '/customer/' + popupContext.boardType;
+                // 삭제 AJAX 호출
+                $.ajax({
+                    type: 'DELETE',
+                    url: deleteUrl,
+                    success: (res) => { alert(res); $customerContent.load(returnUrl); },
+                    error: (xhr) => { alert('삭제 실패: ' + xhr.responseText); }
+                });
+            } else if (action === 'update') {
+                // 수정 AJAX 호출
+                const $form = $customerContent.find('#modifyNoticeForm, #modifyFaqForm, #modifyArchiveForm').filter(':visible');
+
+                let boardType = 'notice'; // 기본값
+                const formId = $form.attr('id');
+                if (formId.includes('Faq')) boardType = 'faq';
+                if (formId.includes('Archive')) boardType = 'archive';
+
+                const formData = new FormData($form[0]);
+                const boardNum = formData.get('board_num');
+                const updateUrl = '/customer/' + boardType + '/update';
+                const detailUrl = `/customer/${boardType}/` + boardNum;
+
+                $.ajax({
+                    type: 'POST',
+                    url: updateUrl,
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: (res) => {
+                        alert(res);
+                        $customerContent.load(detailUrl);
+                    },
+                    error: (xhr) => { alert('수정 실패: ' + xhr.responseText); }
+                });
+            }
+            $(".popup-wrap, #popup-overlay").hide();
+            popupContext = {};
+        });
+
+        $(document).off('click.csPopupClose').on('click.csPopupClose', '.cs-popup-close, #popup-overlay', function(e) {
+            if ($customerContent.length === 0) return;
+            e.stopPropagation();
+            $(".popup-wrap, #popup-overlay").hide();
+            popupContext = {};
+        });
+
+        loadCustomerContent('notice');
+    })(jQuery);
+</script>
+</body>
+</html>

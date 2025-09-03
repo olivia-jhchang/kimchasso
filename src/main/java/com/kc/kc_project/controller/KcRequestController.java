@@ -1,0 +1,285 @@
+package com.kc.kc_project.controller;
+
+import com.kc.kc_project.dto.KcBoardDTO;
+import com.kc.kc_project.dto.KcInfoDTO;
+import com.kc.kc_project.dto.KcInfoSaveDTO;
+import com.kc.kc_project.dto.PageRequestDTO;
+import com.kc.kc_project.repository.KcRepository;
+import com.kc.kc_project.service.KcBoardService;
+import com.kc.kc_project.service.KcRequestService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.*;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Controller
+@RequiredArgsConstructor
+@RequestMapping("/request")
+@Slf4j
+public class KcRequestController {
+    private final KcRequestService kcRequestService;
+
+    @GetMapping("/main")
+    public String requestMainPage() {
+        return "request/request_main";
+    }
+
+    @GetMapping("/save")
+    public String save(Model model) {
+        model.addAttribute("request", new KcInfoDTO());
+        return "request/request_save :: saveFragment";
+    }
+
+    @PostMapping("/save")
+    @ResponseBody
+    public Map<String, Object> save(KcInfoSaveDTO kcInfoSaveDTO,
+                                    @RequestParam("support_docs") MultipartFile supportDocs) {
+        Map<String, Object> res = new HashMap<>();
+
+        try {
+            byte[] supportDocsBytes = null;
+            if (!supportDocs.isEmpty()) {
+                supportDocsBytes = supportDocs.getBytes();
+                log.info("filename:{}", supportDocs.getOriginalFilename());
+                kcInfoSaveDTO.setOriginalFilename(supportDocs.getOriginalFilename());
+            }
+
+            kcRequestService.saveVoucher(kcInfoSaveDTO, supportDocsBytes);
+
+            res.put("code", 200);
+            res.put("message", "정상적으로 등록되었습니다.");
+        } catch (Exception e) {
+            res.put("code", 500);
+            res.put("message", "에러 발생: " + e.getMessage());
+        }
+        return res;
+    }
+
+    @GetMapping("/list")
+    public String findAll(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model) {
+
+        List<KcInfoDTO> list = kcRequestService.findPageVoucher(page, size);
+        int totalCount = kcRequestService.countAllVoucher();
+
+        model.addAttribute("KcRequestList", list);
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", (int)Math.ceil((double)totalCount / size));
+        return "request/voucher_list";
+    }
+
+    @GetMapping("detail/{requestNum}")
+    public String findById(@PathVariable("requestNum") Long requestNum, Model model){
+        KcInfoDTO kcInfoDTO = kcRequestService.findByIdVoucher(requestNum);
+        model.addAttribute("request", kcInfoDTO);
+        return "request/request_detail :: detailFragment";
+    }
+
+    @PostMapping("/update/{requestNum}")
+    @ResponseBody
+    public Map<String, Object> update(@PathVariable("requestNum") Long requestNum,
+                                      KcInfoSaveDTO kcInfoSaveDTO,
+                                      @RequestParam(value = "support_docs", required = false) MultipartFile supportDocs,
+                                      @RequestParam(value = "delete_support_docs", defaultValue = "false") boolean deleteSupportDocs) {
+        Map<String, Object> res = new HashMap<>();
+        try {
+            kcInfoSaveDTO.setRequest_num(requestNum);
+
+            byte[] supportDocsBytes = null;
+            if (supportDocs != null && !supportDocs.isEmpty()) {
+                supportDocsBytes = supportDocs.getBytes();
+                log.info("update filename: {}", supportDocs.getOriginalFilename());
+                kcInfoSaveDTO.setOriginalFilename(supportDocs.getOriginalFilename());
+            }
+
+            kcRequestService.updateVoucher(kcInfoSaveDTO, supportDocsBytes, deleteSupportDocs);
+
+            res.put("code", 200);
+            res.put("message", "정상적으로 수정되었습니다.");
+        } catch (Exception e) {
+            res.put("code", 500);
+            res.put("message", "에러 발생: " + e.getMessage());
+        }
+        return res;
+    }
+
+    @GetMapping("/delete/{requestNum}")
+    @ResponseBody
+    public String delete(@PathVariable("requestNum") Long requestNum) {
+        kcRequestService.deleteVoucher(requestNum);
+        return "OK";
+    }
+
+    // 여기서부터 정산
+
+    @GetMapping("/save_adjust")
+    public String saveAdjust(Model model) {
+        model.addAttribute("request", new KcInfoDTO());
+        return "request/adjustment_save :: saveFragment";
+    }
+
+    @PostMapping("/save_adjust")
+    @ResponseBody
+    public Map<String, Object> saveAdjust(KcInfoSaveDTO kcInfoSaveDTO,
+                                          @RequestParam("support_docs") MultipartFile supportDocs,
+                                          @RequestParam("supply_docs") MultipartFile supplyDocs) {
+        Map<String, Object> res = new HashMap<>();
+
+        try {
+            byte[] supportDocsBytes = null;
+            byte[] supplyDocsBytes = null;
+            if (!supportDocs.isEmpty()) {
+                supportDocsBytes = supportDocs.getBytes();
+                log.info("filename:{}", supportDocs.getOriginalFilename());
+                kcInfoSaveDTO.setOriginalFilename(supportDocs.getOriginalFilename());
+            }
+            if (!supplyDocs.isEmpty()) {
+                supplyDocsBytes = supplyDocs.getBytes();
+                log.info("filename:{}", supplyDocs.getOriginalFilename());
+                kcInfoSaveDTO.setSupplyOriginalFilename(supplyDocs.getOriginalFilename());
+            }
+
+            kcRequestService.saveVoucherAdjust(kcInfoSaveDTO, supportDocsBytes, supplyDocsBytes);
+
+            res.put("code", 200);
+            res.put("message", "정상적으로 등록되었습니다.");
+        } catch (Exception e) {
+            res.put("code", 500);
+            res.put("message", "에러 발생: " + e.getMessage());
+        }
+        return res;
+    }
+
+    @GetMapping("/list_adjust")
+    public String findAllAdjust(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model) {
+
+        List<KcInfoDTO> list = kcRequestService.findPageVoucherAdjust(page, size);
+        int totalCount = kcRequestService.countAllVoucherAdjust();
+
+        model.addAttribute("KcRequestList", list);
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", (int)Math.ceil((double)totalCount / size));
+        return "request/adjustment_list";
+    }
+
+    @GetMapping("/detail_adjust/{requestNum}")
+    public String findByIdAdjust(@PathVariable("requestNum") Long requestNum, Model model){
+        KcInfoDTO kcInfoDTO = kcRequestService.findByIdVoucherAdjust(requestNum);
+        model.addAttribute("request", kcInfoDTO);
+        return "request/adjustment_detail :: detailFragment";
+    }
+
+    @PostMapping("/update_adjust/{requestNum}")
+    @ResponseBody
+    public Map<String, Object> updateAdjust(@PathVariable("requestNum") Long requestNum,
+                                            KcInfoSaveDTO kcInfoSaveDTO,
+                                            @RequestParam(value = "support_docs", required = false) MultipartFile supportDocs,
+                                            @RequestParam(value = "supply_docs", required = false) MultipartFile supplyDocs,
+                                            @RequestParam(value = "delete_support_docs", defaultValue = "false") boolean deleteSupportDocs,
+                                            @RequestParam(value = "delete_supply_docs", defaultValue = "false") boolean deleteSupplyDocs) {
+        Map<String, Object> res = new HashMap<>();
+        try {
+            kcInfoSaveDTO.setRequest_num(requestNum);
+
+            byte[] supportDocsBytes = null;
+            byte[] supplyDocsBytes = null;
+
+            if (supportDocs != null && !supportDocs.isEmpty()) {
+                supportDocsBytes = supportDocs.getBytes();
+                log.info("update filename: {}", supportDocs.getOriginalFilename());
+                kcInfoSaveDTO.setOriginalFilename(supportDocs.getOriginalFilename());
+            }
+            if (supplyDocs != null && !supplyDocs.isEmpty()) {
+                supplyDocsBytes = supplyDocs.getBytes();
+                log.info("filename:{}", supplyDocs.getOriginalFilename());
+                kcInfoSaveDTO.setSupplyOriginalFilename(supplyDocs.getOriginalFilename());
+            }
+            kcRequestService.updateVoucherAdjust(kcInfoSaveDTO, supportDocsBytes, supplyDocsBytes, deleteSupportDocs, deleteSupplyDocs);
+
+            res.put("code", 200);
+            res.put("message", "정상적으로 수정되었습니다.");
+        } catch (Exception e) {
+            res.put("code", 500);
+            res.put("message", "에러 발생: " + e.getMessage());
+        }
+        return res;
+    }
+
+    @GetMapping("/delete_adjust/{requestNum}")
+    @ResponseBody
+    public String deleteAdjust(@PathVariable("requestNum") Long requestNum) {
+        kcRequestService.deleteVoucherAdjust(requestNum);
+        return "OK";
+    }
+
+    @GetMapping("/file/{requestNum}")
+    public ResponseEntity<byte[]> downloadFile(@PathVariable Long requestNum) {
+        KcInfoDTO fileInfo = kcRequestService.findSupportDocsById(requestNum);
+
+        if (fileInfo == null || fileInfo.getSupport_docs() == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        byte[] fileData = fileInfo.getSupport_docs();
+        String originalFilename = fileInfo.getOriginalFilename() != null ? fileInfo.getOriginalFilename() : "downloaded_file";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDisposition(ContentDisposition
+                .attachment()
+                .filename(originalFilename, StandardCharsets.UTF_8)
+                .build());
+
+        return new ResponseEntity<>(fileData, headers, HttpStatus.OK);
+    }
+
+    @GetMapping("/file_adjust/{requestNum}")
+    public ResponseEntity<byte[]> downloadFileAdjust(@PathVariable Long requestNum,
+                                                     @RequestParam("fileType") String fileType) {
+        // 파일 정보와 원본 파일명을 담을 변수
+        byte[] fileData = null;
+        String originalFilename = "downloaded_file";
+
+        if ("support_docs".equals(fileType)) {
+            // '증명서류' 다운로드 요청일 경우
+            KcInfoDTO fileInfo = kcRequestService.findSupportDocsByIdAdjust(requestNum);
+            if (fileInfo != null) {
+                fileData = fileInfo.getSupport_docs();
+                originalFilename = fileInfo.getOriginalFilename();
+            }
+        } else if ("supply_docs".equals(fileType)) {
+            // '김치공급증명' 다운로드 요청일 경우 (새로운 서비스 메소드 호출)
+            KcInfoDTO fileInfo = kcRequestService.findSupportDocsByIdAdjust(requestNum);
+            if (fileInfo != null) {
+                fileData = fileInfo.getSupply_docs(); //
+                originalFilename = fileInfo.getSupplyOriginalFilename(); //
+            }
+        }
+
+        if (fileData == null || fileData.length == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDisposition(ContentDisposition
+                .attachment()
+                .filename(originalFilename != null ? originalFilename : "downloaded_file", StandardCharsets.UTF_8)
+                .build());
+
+        return new ResponseEntity<>(fileData, headers, HttpStatus.OK);
+    }
+}

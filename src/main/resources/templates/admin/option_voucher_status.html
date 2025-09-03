@@ -1,0 +1,145 @@
+<div id="voucher-status-container">
+    <fieldset>
+        <legend>분기별 바우처 현황</legend>
+        <div class="status-selector">
+            <label for="period-select">기간 선택:</label>
+            <select id="period-select"></select>
+
+            <a href="/admin/status/settings" id="settings-link-btn">설정</a>
+        </div>
+        <div class="status-display">
+            <p><strong>총 지원예산:</strong> <span id="display-total-budget"></span> 원</p>
+            <p><strong>정산 예정금액:</strong> <span id="display-scheduled-amount"></span> 원</p>
+            <p><strong>정산 완료금액:</strong> <span id="display-completed-amount"></span> 원</p>
+            <p><strong>개별 지원상한액:</strong> <span id="display-individual-limit"></span> 원</p>
+        </div>
+    </fieldset>
+
+    <hr style="margin: 30px 0;">
+
+    <div>
+        <h4>기간별 정산 현황</h4>
+        <div style="margin-bottom: 20px;">
+            <a href="/admin/adjust/excel-upload" id="excel-upload-btn" style="padding: 8px 15px; text-decoration: none; border-radius: 5px;">
+                엑셀 일괄 등록
+            </a>
+        </div>
+        <form id="searchForm" style="margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
+            <div>
+                <label>기간:</label>
+                <input type="date" name="startDate" th:value="${pageRequestDTO.startDate}"> ~
+                <input type="date" name="endDate" th:value="${pageRequestDTO.endDate}">
+            </div>
+            <div>
+                <select name="searchType">
+                    <option value="">--검색항목--</option>
+                    <option value="company_name" th:selected="${pageRequestDTO.searchType == 'company_name'}">공급업체명</option>
+                    <option value="restauran_name" th:selected="${pageRequestDTO.searchType == 'restauran_name'}">외식업체명</option>
+                </select>
+                <input type="text" name="keyword" th:value="${pageRequestDTO.keyword}" placeholder="검색어 입력">
+            </div>
+            <div class="radio-group">
+                <label>상태:</label>
+                <label><input type="radio" name="approve_status" value="" th:checked="${#strings.isEmpty(pageRequestDTO.approve_status)}"> 전체</label>
+                <label><input type="radio" name="approve_status" value="Y" th:checked="${pageRequestDTO.approve_status == 'Y'}"> 승인</label>
+                <label><input type="radio" name="approve_status" value="E" th:checked="${pageRequestDTO.approve_status == 'E'}"> 정산</label>
+            </div>
+            <button type="submit">조회</button>
+        </form>
+
+        <table>
+            <thead>
+            <tr>
+                <th>No.</th>
+                <th>바우처 기간</th>
+                <th>공급업체 정보</th>
+                <th>외식업체 정보</th>
+                <th>상태(날짜)</th>
+                <th>정산 금액</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(adjustList)}">
+                <td colspan="6" style="text-align: center;">해당 조건의 데이터가 없습니다.</td>
+            </tr>
+            <tr th:each="item : ${adjustList}"
+                class="row-click"
+                th:data-id="${item.request_num}"
+                th:data-option="1">
+                <td th:text="${item.request_num}"></td><td th:text="${item.app_period}"></td>
+                <td>[[${item.company_name}]]<br>([[${item.company_num}]])</td>
+                <td>[[${item.restauran_name}]]<br>([[${item.restauran_num}]])</td>
+                <td>
+                    <span th:switch="${item.approve_status}" th:remove="tag">
+                        <span th:case="'Y'">승인</span>
+                        <span th:case="'E'">정산</span>
+                    </span>
+                    ([[${item.status_updatedate}]])
+                </td>
+                <td th:text="${#numbers.formatInteger(item.adjust_money, 0, 'COMMA')}"></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="pagination" style="text-align: center; margin-top: 20px;">
+        <span th:each="p : ${pageNumbers}">
+            <a th:href="@{/admin/option/1(page=${p}, startDate=${pageRequestDTO.startDate}, endDate=${pageRequestDTO.endDate}, searchType=${pageRequestDTO.searchType}, keyword=${pageRequestDTO.keyword}, approve_status=${pageRequestDTO.approve_status})}">
+                [<span th:text="${p}"></span>]
+            </a>
+        </span>
+        </div>
+    </div>
+</div>
+
+<style>
+    #settings-link-btn {
+        text-decoration: none;
+        padding: 5px 10px;
+        background-color: #6c757d;
+        color: white;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+</style>
+
+<script th:inline="javascript">
+    (function($) {
+        const statusData = /*[[${statusList}]]*/ [];
+
+        //함수 정의
+        function populateMainSelect() {
+            const $select = $('#period-select');
+            $select.empty();
+            if (!statusData || statusData.length === 0) {
+                $select.append('<option>데이터 없음</option>');
+                return;
+            }
+            statusData.forEach(status => {
+                const periodText = status.app_period.replace('/', '년 ') + '분기';
+                $select.append(`<option value="${status.app_period}">${periodText}</option>`);
+            });
+        }
+
+        function displayStatus(appPeriod) {
+            const data = statusData.find(s => s.app_period === appPeriod);
+            if (!data) return;
+
+            const format = (num) => (num || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+            $('#display-total-budget').text(format(data.total_budget));
+            $('#display-scheduled-amount').text(format(data.scheduled_amount));
+            $('#display-completed-amount').text(format(data.completed_amount));
+            $('#display-individual-limit').text(format(data.individual_limit));
+        }
+
+        //이벤트 핸들러
+        $('#period-select').change(function() {
+            displayStatus($(this).val());
+        });
+
+        //초기 실행
+        populateMainSelect();
+        $('#period-select').trigger('change');
+
+    })(jQuery);
+</script>

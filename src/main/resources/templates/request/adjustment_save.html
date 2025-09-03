@@ -1,0 +1,119 @@
+<div th:fragment="saveFragment">
+    <div hidden="hidden"><p></p><br><p></p></div>
+    <h2>정산 신청 외식업체 정보</h2>
+    <form id="saveAdjustForm" enctype="multipart/form-data">
+        <label>기간</label>
+        <input type="hidden" id="app_period_adjust" name="app_period">
+        <input type="hidden" id="member_num_adjust" name="member_num"
+               th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
+
+        <select id="yearSelectAdjust" name="year"></select> 년
+        <select id="quarterSelectAdjust" name="quarter">
+            <option value="1">1분기</option>
+            <option value="2">2분기</option>
+            <option value="3">3분기</option>
+            <option value="4">4분기</option>
+        </select> <br>
+
+        <p>업체명</p>
+        <input type="text" id="company_name_adjust" name="company_name" maxlength="100"> <br>
+
+        <p>사업자등록번호</p>
+        <input type="text" id="company_num_adjust" name="company_num" maxlength="13" placeholder="숫자만 입력"> <br>
+
+        <p>증명서류</p>
+        <p>정산 신청 관련 증빙자료를 zip 파일로 등록해주세요. <br>
+            *주의: 필수첨부 누락 시 반려됩니다.</p>
+
+        <br><p>필수첨부 서류 안내 <br>
+        1. 정산 신청서류 (자료실에서 양식 다운) <br>
+        2. 사업자 등록증 <br>
+        3. 거래명세서 <br>
+        4. 기타 증빙자료</p>
+        <br>
+
+        <input type="file" id="support_docs_adjust" name="support_docs" accept=".zip" value="+파일첨부"><br>
+
+        <br><h2>김치공급증명</h2>
+        <p>증명서류</p><p>필수첨부 서류 및 김치 공급을 증명할 수 있는 자료를zip 파일로 등록해주세요.</p><br>
+        <p>*주의: 필수정보 누락 시 반려됩니다.</p><br>
+        <div>
+            <h3>필수첨부 서류 안내</h3><br>
+            <p>1. 공급 증명서류 : 자료실에서 양식을 다운받아 작성해주세요.</p>
+            <p>2. 그 외 증명 서류</p>
+        </div>
+        <input type="file" id="supply_docs_adjust" name="supply_docs" accept=".zip" value="+파일첨부"><br>
+        <button data-popup="return" id="return_page_adjust">목록</button>
+        <input data-popup="adjust" type="button" id="btnSaveAdjust" value="정산신청">
+    </form>
+    <style>
+        .btn-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+    <script>
+        $(function(){
+            const yearSelect = document.getElementById("yearSelectAdjust");
+            const currentYear = new Date().getFullYear();
+
+            for (let i = 0; i < 5; i++) {
+                const year = currentYear + i;
+                const option = document.createElement("option");
+                option.value = year;
+                option.textContent = year;
+                yearSelect.appendChild(option);
+            }
+            yearSelect.value = currentYear;
+
+            const $requiredFields = $(
+                '#company_name_adjust, ' +
+                '#company_num_adjust, ' +
+                '#support_docs_adjust, ' +
+                '#supply_docs_adjust'
+            );
+            const $submitButton = $('#btnSaveAdjust');
+
+            function validateForm() {
+                let allFilled = true;
+                $requiredFields.each(function() {
+                     if (!$(this).val() || $(this).val().trim() === '') {
+                        allFilled = false;
+                        return false;
+                    }
+                });
+
+                $submitButton.prop('disabled', !allFilled);
+            }
+
+             $requiredFields.on('keyup change paste input', function() {
+                validateForm();
+            });
+
+              $submitButton.parent().on('click', '#btnSaveAdjust:disabled', function() {
+                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
+            });
+
+            validateForm();
+
+            $('#company_num_adjust').on('input', function() {
+                let value = $(this).val().replace(/[^0-9]/g, '');
+                let formattedValue = '';
+
+                if (value.length > 3) {
+                    formattedValue += value.substring(0, 3) + '-';
+                    if (value.length > 7) {
+                        formattedValue += value.substring(3, 7) + '-';
+                        formattedValue += value.substring(7, 11);
+                    } else {
+                        formattedValue += value.substring(3);
+                    }
+                } else {
+                    formattedValue = value;
+                }
+
+                $(this).val(formattedValue);
+            });
+        });
+    </script>
+</div>

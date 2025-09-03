@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Document</title>
+</head>
+<body>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<table>
+    <form action="updateForm">
+        <input type="hidden" name="id" th:value="${KcBoard.member_num}">
+        <tr>
+            <th>업체명</th>
+            <td name="company_name" th:text="${KcBoard.company_name}"></td>
+        </tr>
+
+        <tr>
+            <th>사업자등록번호</th>
+            <td name="company_num" th:text="${KcBoard.company_num}"></td>
+        </tr>
+
+        <tr>
+            <th>담당자번호</th>
+            <td><input type="text" id="edit-manager_phone" name="manager_phone" th:value="${KcBoard.manager_phone}"></td>
+        </tr>
+
+        <tr>
+            <th>전화번호</th>
+            <td><input type="text" id="edit-phone_num" name="phone_num" th:value="${KcBoard.phone_num}"></td>
+        </tr>
+
+        <tr>
+            <th>이메일</th>
+            <td><input type="text" id="edit-email" name="email" th:value="${KcBoard.email}"></td>
+        </tr>
+
+        <tr>
+            <th>전화번호</th>
+            <td><input type="checkbox" name="phone_promo" value="Y" th:checked="${KcBoard?.phone_promo} == 'Y'"></td>
+            <th>이메일</th>
+            <td><input type="checkbox" name="email_promo" value="Y" th:checked="${KcBoard?.email_promo} == 'Y'"></td>
+        </tr>
+    </form>
+</table>
+<button id="btn-save">수정</button>
+<button id="btn-cancel" type="button">취소</button>
+<script>
+    $('#btn-save').on('click', function(e) {
+        e.preventDefault();
+        const memberNum = '[[${KcBoard.member_num}]]';
+        const data = {
+            manager_phone: $('#edit-manager_phone').val(),
+            phone_num: $('#edit-phone_num').val(),
+            email: $('#edit-email').val(),
+            phone_promo: $("input[name=phone_promo]").is(":checked") ? "Y" : "N",
+            email_promo: $("input[name=email_promo]").is(":checked") ? "Y" : "N"
+        };
+
+        $.ajax({
+            url: `/mypage/update/${memberNum}`,
+            type: 'POST',
+            data: data,
+            success: function(response) {
+                if(response.code === 200) {
+                    $.get('/common/success_mypage', function(html) {
+                        $('body').append(html);
+                    });
+                } else {
+                    alert("수정에 실패하셨습니다.");
+                }
+            },
+            error: function() {
+                alert("수정에 실패하셨습니다");
+            }
+        });
+    });
+
+    $('#btn-cancel').on('click', function() {
+        $('#popup-mypage-cancel, #popup-overlay').show();
+    });
+
+    $(document).on('click', '#mypage-popup-close', function() {
+        $('#popup-mypage-cancel, #popup-overlay').hide();
+    });
+
+    $(document).on('click', '#mypage-popup-confirm-home', function() {
+        location.href = "/";
+    });
+</script>
+</body>
+</html>

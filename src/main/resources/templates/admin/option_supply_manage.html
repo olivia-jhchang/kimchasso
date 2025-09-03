@@ -1,0 +1,71 @@
+<div>
+    <form id="searchForm" style="margin-bottom: 20px;">
+        <label>상태: </label>
+        <div class="radio-group">
+            <label class="radio-choice">
+                <input type="radio" name="approve_status" value="" th:checked="${pageRequestDTO.approve_status == null or pageRequestDTO.approve_status == ''}">
+                <span>전체</span>
+            </label>
+            <label class="radio-choice">
+                <input type="radio" name="approve_status" value="Y" th:checked="${pageRequestDTO.approve_status == 'Y'}">
+                <span>등록</span>
+            </label>
+            <label class="radio-choice">
+                <input type="radio" name="approve_status" value="N" th:checked="${pageRequestDTO.approve_status == 'N'}">
+                <span>취소</span>
+            </label>
+            <label class="radio-choice">
+                <input type="radio" name="approve_status" value="X" th:checked="${pageRequestDTO.approve_status == 'X'}">
+                <span>주의</span>
+            </label>
+        </div>
+        <button type="submit">검색</button>
+    </form>
+    <button type="button" id="newSupplyBtn" style="margin-bottom: 10px;">신규등록</button>
+</div>
+
+<table>
+    <thead>
+    <tr>
+        <th>No.</th>
+        <th>공급업체명</th>
+        <th>사업자등록번호</th>
+        <th>대표 연락처</th>
+        <th>상태(날짜)</th>
+        <th>가입날짜</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:if="${#lists.isEmpty(supplyList)}">
+        <td colspan="6" style="text-align: center;">데이터가 없습니다.</td>
+    </tr>
+    <tr th:each="supply : ${supplyList}" th:data-id="${supply.member_num}" class="row-click">
+        <td th:text="${supply.member_num}"></td>
+        <td th:text="${supply.company_name}"></td>
+        <td th:text="${supply.company_num}"></td>
+        <td th:text="${supply.phone_num}"></td>
+        <td>
+            <span th:switch="${supply.approve_YN}">
+                <span th:case="'Y'">등록</span>
+                <span th:case="'N'">취소</span>
+                <span th:case="'X'">주의</span>
+            </span>
+            (<span th:text="${supply.status_updatedate}"></span>)
+        </td>
+        <td th:text="${supply.regist_date}"></td>
+    </tr>
+    </tbody>
+</table>
+
+<div class="pagination">
+  <span th:each="p : ${pageNumbers}">
+    <a th:href="@{/admin/option/4(page=${p}, size=${pageRequestDTO.size}, approve_status=${pageRequestDTO.approve_status})}">
+      [<span th:text="${p}"></span>]
+    </a>
+  </span>
+</div>
+<style>
+    .radio-group { display: flex; gap: 10px; align-items: center; }
+    .radio-choice { display: flex; align-items: center; gap: 3px; }
+    input[type="radio"] { display: inline-block !important; appearance: auto !important; -webkit-appearance: radio !important; }
+</style>

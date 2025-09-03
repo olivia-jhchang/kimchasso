@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>신청</title>
+</head>
+<body>
+<form>
+    <div class="choice-wrap">
+        <label>
+            <input type="radio" name="option_request" value="voucher" checked>
+            <div class="choice">바우처신청</div>
+        </label>
+        <label>
+            <input type="radio" name="option_request" value="adjust">
+            <div class="choice">정산신청</div>
+        </label>
+    </div>
+</form>
+
+<div id="request-list-content"></div>
+
+<script>
+    $(document).ready(function() {
+        let currentMode = "voucher";
+
+        function loadRequestList(mode, page = 1) {
+            const url = (mode === "voucher")
+                ? `/request/list?page=${page}&size=10`
+                : `/request/list_adjust?page=${page}&size=10`;
+            $('#request-list-content').load(url);
+        }
+
+        // 라디오 버튼(탭) 변경 시
+        $('input[name="option_request"]').change(function() {
+            currentMode = $(this).val();
+            loadRequestList(currentMode);
+            // location.hash = currentMode + "-list";
+        });
+
+        const $content = $('#content');
+
+        // 신규 신청 버튼 클릭
+        $content.off('click.requestSave').on('click.requestSave', '#btn-save-form', function(e){
+            e.preventDefault();
+            const url = (currentMode === "voucher") ? "/request/save" : "/request/save_adjust";
+            $content.load(url);
+        });
+
+        // 상세 페이지 이동
+        $content.off('click.requestDetail').on('click.requestDetail', '#request-list-content .detail-link', function(e) {
+            e.preventDefault();
+            const status = $(this).data('status');
+
+            if (status === 'Y') {
+                alert('이미 승인 처리된 건입니다.');
+                return;
+            }
+
+            const requestNum = $(this).data('request-num');
+            const url = (currentMode === "voucher")
+                ? `/request/detail/${requestNum}`
+                : `/request/detail_adjust/${requestNum}`;
+            $content.load(url);
+            location.hash = currentMode + "-detail-" + requestNum;
+        });
+
+        // 페이지네이션 클릭
+        $content.off('click.requestPaging').on('click.requestPaging', '#request-list-content .page-link', function(e) {
+            e.preventDefault();
+            const page = $(this).data("page");
+            loadRequestList(currentMode, page);
+        });
+
+        loadRequestList(currentMode);
+    });
+</script>
+</body>
+</html>

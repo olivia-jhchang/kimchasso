@@ -1,0 +1,64 @@
+<!--<div th:fragment="saveFragment">-->
+<!--    <div hidden="hidden"><p></p><br><p></p></div>-->
+<!--    <h2>바우처 신청 외식업체 정보</h2>-->
+<!--<form id="saveForm" enctype="multipart/form-data">-->
+<!--    <label>기간</label>-->
+<!--    <select id="yearSelect" name="year"></select> 년-->
+<!--    <select id="quarterSelect" name="quarter">-->
+<!--        <option value="1">1분기</option>-->
+<!--        <option value="2">2분기</option>-->
+<!--        <option value="3">3분기</option>-->
+<!--        <option value="4">4분기</option>-->
+<!--    </select> <br>-->
+<!--    <p>업체명</p>-->
+<!--    <input type="text" id="company_name" name="company_name"> <br>-->
+<!--    <p>사업자등록번호</p>-->
+<!--    <input type="text" id="company_num" name="company_num"> <br>-->
+<!--    <p>증명서류</p> <p>필수첨부 서류 및 국산 김치 사용을 증명할 수 있는 자료를zip 파일로 등록해주세요. <br> *주의: 필수첨부 누락 시 반려됩니다.</p>-->
+<!--    <br><p>필수청부 서류 안내 <br> 1. 바우처신청서류: 자료실에서 양식을 다운받아 작성해주세요. <br>2. 사업자 등록증 <br>3. 거래명세서 <br>4. 서류명1</p>-->
+<!--    <br><input type="file" id="suppot_docs" name="suppot_docs" value="+파일첨부"><br>-->
+<!--    <button id="return">목록</button>-->
+<!--    <button id="request_cancel">신청취소</button>-->
+<!--    <input type="submit" id="btnSave" value="바우처신청">-->
+<!--</form>-->
+<!--<script>-->
+<!--    const yearSelect = document.getElementById("yearSelect");-->
+<!--    const currentYear = new Date().getFullYear();-->
+
+<!--    // 올해부터 앞으로 10년치 생성-->
+<!--    for (let i = 0; i < 10; i++) {-->
+<!--        const year = currentYear + i;-->
+<!--        const option = document.createElement("option");-->
+<!--        option.value = year;-->
+<!--        option.textContent = year;-->
+<!--        yearSelect.appendChild(option);-->
+<!--    }-->
+
+<!--    yearSelect.value = currentYear;-->
+
+<!--    $(function(){-->
+<!--        $("#btnSave").on("click", function(e){-->
+<!--            e.preventDefault();-->
+
+<!--            $.ajax({-->
+<!--                type: "POST",-->
+<!--                url: "/request/save",-->
+<!--                data: formData,-->
+<!--                processData: false,-->
+<!--                contentType: false,-->
+<!--                success: function(res) {-->
+<!--                    if (res.code === 200) {-->
+<!--                        alert(res.message);-->
+<!--                        $("#content").load("/list");-->
+<!--                    } else {-->
+<!--                        alert(res.message);-->
+<!--                    }-->
+<!--                },-->
+<!--                error: function (err) {-->
+<!--                    alert("에러 발생: " + err.status);-->
+<!--                }-->
+<!--            });-->
+<!--        });-->
+<!--    });-->
+<!--</script>-->
+<!--</div>-->

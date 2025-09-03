@@ -1,0 +1,19 @@
+
+package com.kc.kc_project.dto;
+
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+
+@Getter
+@Setter
+@ToString
+public class KcInfoSaveDTO {
+    private Long request_num;
+    private Long member_num;
+    private String company_num;
+    private String company_name;
+    private String app_period;
+    private String originalFilename;
+    private String supplyOriginalFilename;
+}

@@ -1,0 +1,119 @@
+<h3>바우처 현황 설정</h3>
+<div class="modal-period-selector">
+    <select id="modal-year-select"></select> 년
+    <select id="modal-quarter-select">
+        <option value="1">1분기</option>
+        <option value="2">2분기</option>
+        <option value="3">3분기</option>
+        <option value="4">4분기</option>
+    </select>
+</div>
+<hr>
+<p id="no-data-msg" style="color: red; display: none;">선택하신 분기의 데이터가 없습니다. 새로 등록해주세요.</p>
+
+<form id="settings-form">
+    <input type="hidden" id="modal-status-id">
+    <p>총 지원예산: <input type="number" id="modal-total-budget" placeholder="숫자만 입력"> 원</p>
+    <p>개별 지원상한액: <input type="number" id="modal-individual-limit" placeholder="숫자만 입력"> 원</p>
+</form>
+
+<div class="modal-buttons">
+    <button type="button" id="backBtn">목록으로</button>
+    <button type="button" id="modal-save-btn">저장</button>
+</div>
+
+<div id="settings-popup-overlay" style="display:none; position: fixed; ..."></div>
+<div id="settings-popup-save" class="popup-wrap" style="display:none; ...">
+    <div class="popup">
+        <p>저장하시겠습니까?</p>
+        <div class="popup-btns">
+            <button id="settings-popup-close" type="button">취소</button>
+            <button id="settings-popup-confirm" type="button">확인</button>
+        </div>
+    </div>
+</div>
+
+<script>
+        // 연도/분기 선택 박스 채우기
+        function populateModalSelects() {
+            const $yearSelect = $('#modal-year-select');
+            $yearSelect.empty();
+            const currentYear = new Date().getFullYear();
+            for (let i = currentYear + 5; i >= currentYear; i--) {
+            $yearSelect.append(`<option value="${i}">${i}</option>`);
+        }
+            $yearSelect.val(currentYear); // 현재 연도를 기본값으로 설정
+        }
+
+        // 연도/분기 변경 시, 서버에 해당 분기 데이터 요청하여 폼 채우기
+        function loadDataForPeriod() {
+            const year = $('#modal-year-select').val();
+            const quarter = $('#modal-quarter-select').val();
+            const selectedPeriod = `${year}/${quarter}`;
+
+            // 서버에 데이터가 있는지 AJAX로 확인
+            $.ajax({
+                type: 'GET',
+                url: `/admin/status/api/data?period=${selectedPeriod}`,
+                success: function(existingData) {
+                    if (existingData && existingData.status_id) { // 데이터가 있으면
+                        $('#no-data-msg').hide();
+                        $('#modal-status-id').val(existingData.status_id);
+                        $('#modal-total-budget').val(existingData.total_budget);
+                        $('#modal-individual-limit').val(existingData.individual_limit);
+                        $('#modal-completed-amount').val(existingData.completed_amount);
+                    } else { // 데이터가 없으면
+                        $('#no-data-msg').show();
+                        $('#settings-form')[0].reset();
+                        $('#modal-status-id').val('');
+                    }
+                }
+            });
+        }
+
+        // '저장' 버튼 클릭 시
+        $('#modal-save-btn').on('click', function() {
+            $('#settings-popup-save, #settings-popup-overlay').show();
+        });
+
+        $('#settings-popup-confirm').on('click', function() {
+            const statusId = $('#modal-status-id').val();
+            const isUpdate = !!statusId;
+            const url = isUpdate ? '/admin/status/update' : '/admin/status/create';
+            const data = {
+                status_id: isUpdate ? statusId : null,
+                app_period: `${$('#modal-year-select').val()}/${$('#modal-quarter-select').val()}`,
+                total_budget: $('#modal-total-budget').val(),
+                individual_limit: $('#modal-individual-limit').val()
+            };
+
+            $.ajax({
+                type: 'POST',
+                url: url,
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(response) {
+                    alert(response);
+                    $('#admin-content').load('/admin/option/1');
+                },
+                error: function(xhr) {
+                    alert('오류 발생: ' + xhr.responseText);
+                },
+                complete: function() {
+                    // 전용 팝업을 닫습니다.
+                    $('#settings-popup-save, #settings-popup-overlay').hide();
+                }
+            });
+        });
+
+        $('#settings-popup-close, #settings-popup-overlay').on('click', function() {
+            $('#settings-popup-save, #settings-popup-overlay').hide();
+        });
+
+        // 연도/분기 선택 박스 변경 이벤트 연결
+        $('#modal-year-select, #modal-quarter-select').change(loadDataForPeriod);
+
+        // 초기 실행
+        populateModalSelects();
+        loadDataForPeriod(); // 페이지 로드 시 현재 연도/분기 데이터 로드
+</script>

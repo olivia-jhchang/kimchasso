@@ -1,0 +1,133 @@
+<div th:fragment="detailFragment">
+    <div th:if="${request.approve_status == 'N'}">
+        <p>반려 사유</p><br>
+        <p th:text="${request.reject_reason}"></p>
+    </div>
+    <h2>바우처 신청 외식업체 정보</h2>
+    <form id="saveRequestForm" enctype="multipart/form-data" th:object="${request}">
+        <label>기간</label>
+        <input type="hidden" id="app_period" name="app_period" th:value="*{app_period}">
+        <input type="hidden" id="member_num" name="member_num"
+               th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
+
+        <select id="yearSelect" name="year"></select> 년
+        <select id="quarterSelect" name="quarter">
+            <option value="1">1분기</option>
+            <option value="2">2분기</option>
+            <option value="3">3분기</option>
+            <option value="4">4분기</option>
+        </select> <br>
+
+        <p>업체명</p>
+        <input type="text" id="company_name" name="company_name" th:value="*{company_name}" maxlength="100"> <br>
+
+        <p>사업자등록번호</p>
+        <input type="text" id="company_num" name="company_num" th:value="*{company_num}" maxlength="13" placeholder="숫자만 입력"> <br>
+
+        <p>증명서류</p>
+        <p>필수첨부 서류 및 국산 김치 사용을 증명할 수 있는 자료를 zip 파일로 등록해주세요. <br>
+            *주의: 필수첨부 누락 시 반려됩니다.</p>
+
+        <br><p>필수청부 서류 안내 <br>
+        1. 바우처신청서류: 자료실에서 양식을 다운받아 작성해주세요. <br>
+        2. 사업자 등록증 <br>
+        3. 거래명세서 <br>
+        4. 서류명1
+    </p>
+        <br>
+        <div id="file-attachment-area">
+        <div id="existing-file-view-support" th:if="${request.file_exists > 0}">
+            <span th:text="${request.originalFilename}" style="margin-right: 10px;"></span>
+            <a th:href="@{/request/file/{id}(id=${request.request_num})}">다운로드</a>
+            <button type="button" data-popup="delete-file" data-target-prefix="support" class="delete-existing-file-btn">삭제</button>
+        </div>
+
+        <div id="new-file-upload-view-support" th:style="${request.file_exists > 0} ? 'display:none;' : ''">
+            <input type="file" id="support_docs" name="support_docs">
+        </div>
+        </div>
+
+        <input type="hidden" id="delete_support_docs" name="delete_support_docs" value="false">
+
+        <input type="hidden" id="request_num" name="request_num" th:value="*{request_num}">
+
+        <!-- 버튼들 -->
+        <button data-popup="return" type="button" id="return_page">목록</button>
+        <button data-popup="cancel" id="request_cancel">신청취소</button>
+        <button data-popup="voucher" type="button" id="btnSave">수정하기</button>
+    </form>
+
+    <script>
+        $(function(){
+            const yearSelect = document.getElementById("yearSelect");
+            const currentYear = new Date().getFullYear();
+
+            // 올해부터 앞으로 10년치 생성
+            for (let i = 0; i < 10; i++) {
+                const year = currentYear + i;
+                const option = document.createElement("option");
+                option.value = year;
+                option.textContent = year;
+                yearSelect.appendChild(option);
+            }
+            yearSelect.value = currentYear;
+
+            const $requiredFields = $(
+                '#company_name, ' +
+                '#company_num, ' +
+                '#support_docs, ' +
+                '#supply_docs'
+            );
+            const $submitButton = $('#btnSave');
+
+            function validateForm() {
+                let allFilled = true;
+
+                if (!$('#company_name').val() || !$('#company_num').val()) {
+                    allFilled = false;
+                }
+
+                const supportFileExists = $('#existing-file-view-support').is(':visible');
+                const newSupportFileSelected = $('input[name="support_docs"]').val() !== '';
+                if (!supportFileExists && !newSupportFileSelected) {
+                    allFilled = false;
+                }
+
+                $submitButton.prop('disabled', !allFilled);
+            }
+
+            $('#saveRequestForm').on('keyup change paste input', 'input', function() {
+                validateForm();
+            });
+
+            $('#delete-existing-file-btn').on('click', function() {
+                setTimeout(validateForm, 100);
+            });
+
+            $submitButton.parent().on('click', '#btnSave:disabled', function() {
+                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
+            });
+
+            validateForm();
+
+            $('#company_num').on('input', function() {
+                let value = $(this).val().replace(/[^0-9]/g, '');
+                let formattedValue = '';
+
+                if (value.length > 3) {
+                    formattedValue += value.substring(0, 3) + '-';
+                    if (value.length > 7) {
+                        formattedValue += value.substring(3, 7) + '-';
+                        formattedValue += value.substring(7, 11);
+                    } else {
+                        formattedValue += value.substring(3);
+                    }
+                } else {
+                    formattedValue = value;
+                }
+
+                $(this).val(formattedValue);
+            });
+        });
+    </script>
+</div>

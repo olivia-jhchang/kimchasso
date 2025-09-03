@@ -1,0 +1,77 @@
+<h3>1:1 문의</h3>
+<p>문의 내용과 첨부파일을 남겨주시면 담당자가 확인 후 신속하게 답변해 드리겠습니다.</p>
+
+<form id="inquiryForm" enctype="multipart/form-data">
+    <fieldset style="border:1px solid #ddd; padding:15px;">
+        <p>작성자: <input type="text" name="author" required></p>
+        <p>
+            이메일: <input type="email" name="fromEmail" placeholder="답변 받을 이메일 주소" style="width: 300px;" required>
+            <br><span id="inquiry-email-error" style="color: red; font-size: small; display: none;">올바른 이메일 형식이 아닙니다.</span>
+        </p>
+        <p>제목: <input type="text" name="title" style="width: 100%;" required></p>
+        <p>내용:</p>
+        <textarea name="content" style="width: 100%; min-height: 200px;" required></textarea>
+
+        <div class="attachments" style="margin-top: 15px;">
+            <h4>첨부파일</h4>
+            <input type="file" name="files" multiple>
+        </div>
+    </fieldset>
+
+    <div style="margin-top: 20px; text-align: center;">
+        <button type="submit">문의 등록</button>
+    </div>
+</form>
+
+<script>
+    const $emailInput = $('input[name="fromEmail"]');
+    const $errorMsg = $('#inquiry-email-error');
+    const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+
+    $emailInput.on('blur', function() {
+        const email = $(this).val();
+        if (email === '' || emailRegex.test(email)) {
+            $errorMsg.hide();
+        } else {
+            $errorMsg.show();
+        }
+    });
+
+        $('#inquiryForm').on('submit', function(e) {
+            e.preventDefault();
+
+            const email = $emailInput.val();
+            if (!emailRegex.test(email)) {
+                alert('올바른 이메일 형식을 입력해주세요.');
+                $errorMsg.show();
+                $emailInput.focus();
+                return;
+            }
+
+            // 버튼을 비활성화하여 중복 제출 방지
+            const $submitButton = $(this).find('button[type="submit"]');
+            $submitButton.prop('disabled', true).text('전송 중...');
+
+            const formData = new FormData(this);
+
+            $.ajax({
+                type: 'POST',
+                url: '/customer/inquiry/send',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    alert(response);
+                    // 성공 시 폼 초기화
+                    $('#inquiryForm')[0].reset();
+                },
+                error: function(xhr) {
+                    alert('전송 실패: ' + xhr.responseText);
+                },
+                complete: function() {
+                    // 완료 시 버튼 다시 활성화
+                    $submitButton.prop('disabled', false).text('문의 등록');
+                }
+            });
+        });
+</script>

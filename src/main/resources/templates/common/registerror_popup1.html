@@ -1,0 +1,75 @@
+<div id="mypage-popup-bg">
+    <div id="mypage-popup">
+        <h2>회원가입 정보가 없습니다.</h2><br>
+        <p>김치협회에서 공급업체로 선정된 업체만 등록가능합니다.</p><br>
+        <p>문의 사항은 김치협회로 연락주세요</p>
+        <div style="margin-top: 20px;">
+            <button onclick="closePopup()">확인</button>
+            <a href="#" id="btn-go-inquiry">문의하기</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    #mypage-popup-bg {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+
+    #mypage-popup {
+        background: #fff;
+        padding: 30px 40px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 0 15px rgba(0,0,0,0.3);
+        max-width: 400px;
+        font-family: Arial, sans-serif;
+    }
+
+    #mypage-popup button,
+    #mypage-popup a {
+        margin: 5px;
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: #fff;
+        text-decoration: none;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    #mypage-popup a:hover,
+    #mypage-popup button:hover {
+        background-color: #0056b3;
+    }
+</style>
+
+<script>
+    function closePopup() {
+        document.getElementById("mypage-popup-bg").remove();
+    }
+
+    // 팝업 배경 클릭 시 닫기
+    document.addEventListener("click", function(e) {
+        const bg = document.getElementById("mypage-popup-bg");
+        if (e.target === bg) {
+            bg.remove();
+        }
+    });
+
+    document.getElementById("btn-go-inquiry").addEventListener("click", function(e) {
+        e.preventDefault();
+        closePopup();
+        $("#content").load("/customer", function() {
+            $('input[name="customer_option"][value="inquiry"]').prop('checked', true).trigger('change');
+        });
+    });
+</script>
