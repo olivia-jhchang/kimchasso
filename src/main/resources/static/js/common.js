@@ -1,43 +1,49 @@
-$(function(){
+$(function() {
     initFullpage();
 
-    $("header a").on("click", function(e){
-        e.preventDefault();
-        let page = $(this).data("page");
+    $(function() {
+        initFullpage();
 
-        if (page === "logout") {
-            location.reload()
-            return;
-        }
+        $("header a").on("click", function (e) {
+            e.preventDefault();
+            let page = $(this).data("page");
 
-        if (page === "mypage") {
-            const memberNum = $("#mypage").data("member-num");
-            page = page + "/" + memberNum;
-        }
+            if (page === "logout") {
+                if (page === "logout") {
+                    location.reload()
+                    return;
+                }
+                location.reload()
+                return;
+            }
 
-        if (page === "") {
-            location.href = "/";   // Ajax 대신 전체 이동
-            return;
-        }
+            if (page === "mypage") {
+                const memberNum = $("#mypage").data("member-num");
+                page = page + "/" + memberNum;
+            }
 
-        const url = "/" + page;
+            if (page === "") {
+                $("#content").load("/main-content", function () {
+                    initFullpage();
+                });
+                history.pushState({path: "/"}, '', "/");
+                return;
+            }
 
-        $(document).off('.admin .customer .request .popup .cs');
-        $('#content').off('.admin .customer .request .cs');
+            const url = "/" + page;
 
-        if (page === "customer") {
-            location.hash = page;
-            location.reload();
-            return;
-        }
+            $(document).off('.admin .customer .request .popup .cs');
+            $('#content').off('.admin .customer .request .cs');
 
-       $("#content").load("/" + page, function(response, status, xhr) {
-               if (xhr.status === 401) {
-                       $("#content").load("/common/need_login");
-                   }
-               initFullpage();
-          });
-       location.hash = page; // 주소창 이동만
+            $("#content").load(url, function (response, status, xhr) {
+                if (xhr.status === 401) {
+                    $("#content").load("/common/need_login");
+                }
+                initFullpage();
+            });
+
+            history.pushState({path: url}, '', url); // 주소창 URL 변경
+        });
     });
 });
 
@@ -152,7 +158,7 @@ $(document).on("click", "#btnRegisterFinal", function() {
         url: "/register",
         contentType: "application/json",
         data: JSON.stringify(data),
-        success: function(res) {
+        success: function (res) {
             if (res.code === 200) {
                 $("#content").load("/welcome");
             } else {
@@ -161,15 +167,15 @@ $(document).on("click", "#btnRegisterFinal", function() {
         }
     });
 
-    $(function() {
+    $(function () {
         const $content = $("#content");
 
-        $content.on('click', '#btn-go-login', function() {
+        $content.on('click', '#btn-go-login', function () {
             $content.load('/login/loginForm');
-            location.hash = "login";
+            history.pushState({ path: "login" }, '', login);;
         });
 
-        $content.on('click', '#btn-go-home', function() {
+        $content.on('click', '#btn-go-home', function () {
             location.href = "/"; // 메인 페이지로 전체 이동
         });
     });

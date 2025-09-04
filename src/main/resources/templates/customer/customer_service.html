@@ -66,16 +66,29 @@
     (function($) {
         let popupContext = {};
         const $customerContent = $('#customer-content');
+        const $customerNavForm = $('.customer-nav-form');
 
         // 콘텐츠 로드 함수
-        function loadCustomerContent(option) {
-            $(document).off('.csSubPage');
-            $customerContent.load('/customer/' + option);
+        function loadCustomerContent(url) {
+            $(document).off('.csSubPage .csNav .csPopupTrigger .csUpdate');
+            $customerContent.load(url);
         }
 
-        // 1. 탭 메뉴 변경
-        $('input[name="customer_option"]').change(function() {
-            loadCustomerContent($(this).val());
+        function initializeCustomerPage(path) {
+            const pathSegments = path.split('/').filter(p => p);
+            let option = 'notice'; // 기본값
+            if (pathSegments.length > 1) {
+                option = pathSegments[1];
+            }
+            $customerNavForm.find('input[name="customer_option"][value="' + option + '"]').prop('checked', true);
+            loadCustomerContent(path);
+        }
+
+        $customerNavForm.on('change', 'input[name="customer_option"]', function() {
+            const option = $(this).val();
+            const url = '/customer/' + option;
+            history.pushState({ path: url }, '', url);
+            loadCustomerContent(url);
         });
 
         // 2. 페이지 이동 링크 및 행 클릭 처리
@@ -83,6 +96,7 @@
             e.preventDefault();
             const url = $(this).hasClass('clickable-row') ? $(this).data('href') : $(this).attr('href');
             if (url) {
+                history.pushState({ path: url }, '', url); // URL 변경
                 $customerContent.load(url);
             }
         });
@@ -169,7 +183,12 @@
             popupContext = {};
         });
 
-        loadCustomerContent('notice');
+        // 페이지가 처음 로드될 때
+        let initialPath = location.pathname;
+        if (initialPath === '/customer' || initialPath === '/customer/') {
+            initialPath = '/customer/notice';
+        }
+        initializeCustomerPage(initialPath);
     })(jQuery);
 </script>
 </body>

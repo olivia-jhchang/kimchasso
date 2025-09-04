@@ -12,42 +12,42 @@
     <link rel="stylesheet" href="/css/scroll.css">
 </head>
 <script>
-    function loadContentByHash() {
-        const hash = location.hash.replace("#", "");
-        if (!hash) {
-            location.hash = "/";   // 기본 화면
-            return;
+    function loadContentByPath(path) {
+        const pathSegments = path.split('/').filter(segment => segment);
+        let topLevelPath = '/main-content';
+
+        if (pathSegments.length > 0) {
+            if (pathSegments[0] === 'request') {
+                topLevelPath = '/request/main';
+            } else {
+                const recognizedPaths = ['admin', 'customer', 'login', 'register', 'mypage', 'introduce', 'nav', 'welcome'];
+                if (recognizedPaths.includes(pathSegments[0])) {
+                    topLevelPath = '/' + pathSegments[0];
+                }
+            }
         }
 
-        const parts = hash.split("-");
-        const mode = parts[0];   // voucher | adjust | etc...
-        const action = parts[1]; // list | detail | save
-        const id = parts[2];     // requestNum
-
-        let url = "";
-
-        if (mode === "voucher") {
-            if (action === "list") url = "/request/list?page=1&size=10";
-            if (action === "detail") url = "/request/detail/" + id;
-            if (action === "save") url = "/request/save";
-        } else if (mode === "adjust") {
-            if (action === "list") url = "/request/list_adjust?page=1&size=10";
-            if (action === "detail") url = "/request/detail_adjust/" + id;
-            if (action === "save") url = "/request/save_adjust";
-        } else {
-            // 일반 메뉴 (introduce, nav, login 등)
-            url = "/" + hash;
+        if (topLevelPath === '/mypage' && pathSegments.length > 1) {
+            topLevelPath += '/' + pathSegments[1];
         }
-        if (url) {
-            $("#content").load(url);
-        }
+
+        $("#content").load(topLevelPath, function(response, status, xhr) {
+            if (xhr.status === 401) {
+                $("#content").load("/common/need_login");
+            }
+            initFullpage();
+        });
     }
 
-    // 해시 감지
-    $(window).on("hashchange", loadContentByHash);
+    $(window).on("popstate", function(event) {
+        const path = event.originalEvent.state ? event.originalEvent.state.path : location.pathname;
+        loadContentByPath(path);
+    });
 
-    // 첫 로딩 처리
-    $(document).ready(loadContentByHash);
+    $(document).ready(function() {
+        // 현재 브라우저의 경로로 콘텐츠 로드
+        loadContentByPath(location.pathname);
+    });
 </script>
 <body>
 <header>
@@ -72,7 +72,7 @@
     대한민국 김치협회 | 이용약관 | 개인정보취급정책 <br>
     아래 협회주소:~~~
 </footer>
-<div th:replace="common/request_popup :: popupFragment"></div>
+<div th:replace="~{common/request_popup :: popupFragment}"></div>
 <style>
     header {
         position: fixed;

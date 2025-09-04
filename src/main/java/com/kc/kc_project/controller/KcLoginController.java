@@ -2,6 +2,7 @@ package com.kc.kc_project.controller;
 
 import com.kc.kc_project.dto.KcBoardDTO;
 import com.kc.kc_project.service.KcLoginService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,8 +19,12 @@ public class KcLoginController {
     private final KcLoginService kcLoginService;
 
     @GetMapping("/login/loginForm")
-    public String loginForm(){
-        return "login/login";
+    public String loginForm(HttpServletRequest request){
+        // 요청 헤더를 확인하여 AJAX 요청인지 판별
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return "login/login"; // AJAX 요청이면 HTML 조각 반환
+        }
+        return "forward:/"; // 일반적인 GET 요청이면 index.html로 포워딩
     }
 
     @GetMapping("/register")

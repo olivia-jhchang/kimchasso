@@ -2,6 +2,7 @@ package com.kc.kc_project.controller;
 
 import com.kc.kc_project.dto.KcBoardDTO;
 import com.kc.kc_project.service.KcBoardService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,16 +22,19 @@ public class KcMypageController {
     private final KcBoardService kcBoardService;
 
     @GetMapping("/{member_num}")
-    public String mypage(@PathVariable("member_num") Long member_num, HttpSession session, Model model){
+    public String mypage(@PathVariable("member_num") Long member_num, HttpSession session, Model model, HttpServletRequest request) {
         KcBoardDTO kcBoardDTO = kcBoardService.findByIdTemp(member_num);
 
         if (kcBoardDTO == null) {
-            return "redirect:/login/loginForm"; // 예외처리
+            return "redirect:/"; // 예외처리
         }
 
         model.addAttribute("KcBoard", kcBoardDTO);
         session.setAttribute("loginUser", kcBoardDTO);
-        return "mypage/mypage";
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return "mypage/mypage"; // AJAX 요청
+        }
+        return "forward:/";
     }
 
     @PostMapping("/update/{member_num}")

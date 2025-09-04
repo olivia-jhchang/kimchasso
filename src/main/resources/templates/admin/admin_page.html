@@ -65,54 +65,73 @@
 
 
 <script>
-    var currentOption = 1;
-
     $(document).ready(function() {
-        // $("input[name='option_admin'][value='1']").prop('checked', true).trigger('change');
+        function initializeAdminPage(path) {
+            const pathSegments = path.split('/').filter(p => p);
+            let option = '1';
 
-        currentOption = '1';
-        $("input[name='option_admin'][value='1']").prop('checked', true);
-        $("#admin-content").load("/admin/option/1");
-    });
+            if (pathSegments[1] === 'option' && pathSegments.length > 2) {
+                option = pathSegments[2];
+            } else if (pathSegments[1] === 'detail' && pathSegments.length > 2) {
+                option = pathSegments[2];
+            } else if (pathSegments[1] === 'supply' && pathSegments[2] === 'new') {
+                option = '4';
+            } else if (pathSegments[1] === 'status' && pathSegments[2] === 'settings') {
+                option = '1';
+            } else if (pathSegments[1] === 'adjust' && pathSegments[2] === 'excel-upload') {
+                option = '1';
+            }
 
+            window.currentOption = option;
 
-    // 옵션 탭 변경 시
-    $(document).off('change.adminNav').on("change", "input[name='option_admin']", function() {
-        currentOption = $(this).val();
-        const url = "/admin/option/" + currentOption;
+            $("input[name='option_admin'][value='" + option + "']").prop('checked', true);
 
-        $(document).off('.adminSubPage');
+            const isDirectLink = pathSegments.length > 2 || (pathSegments[1] !== 'option' && pathSegments.length > 1);
+            const loadUrl = isDirectLink ? path : `/admin/option/${option}`;
 
-        $("#admin-content").empty().load(url);
-    });
-
-    // 검색 폼 제출 시
-    $(document).off('submit.adminSearch').on('submit.adminSearch', "#admin-content #searchForm", function(e) {
-        e.preventDefault();
-        if (!currentOption) {
-            alert("먼저 옵션을 선택하세요.");
-            return;
+            $("#admin-content").load(loadUrl);
         }
-        const params = $(this).serialize();
-        $("#admin-content").load(`/admin/option/${currentOption}?${params}`);
-    });
 
-    // 페이징 링크 클릭 시
-    $(document).off('click.adminPaging').on('click.adminPaging', "#admin-content .pagination a", function(e) {
-        e.preventDefault();
-        const url = $(this).attr("href");
-        $("#admin-content").load(url);
-    });
+        // 페이지가 로드되면 초기화 함수를 실행합니다.
+        initializeAdminPage(location.pathname);
 
-    // 목록의 행 클릭 시 (상세 페이지 로드)
-    $(document).off('click.adminRow').on('click.adminRow', "#admin-content .row-click", function() {
-        const requestId = $(this).data("id");
-        const option = $(this).data("option") || currentOption;
-        if (!option) return;
-        const url = `/admin/detail/${option}/${requestId}`;
-        $("#admin-content").load(url);
-    });
 
+        // 옵션 탭 변경 시
+        $(document).off('change.adminNav').on("change", "input[name='option_admin']", function () {
+            currentOption = $(this).val();
+            const url = "/admin/option/" + currentOption;
+            $(document).off('.adminSubPage');
+            history.pushState({path: url}, '', url);
+            $("#admin-content").empty().load(url);
+        });
+
+        // 검색 폼 제출 시
+        $(document).off('submit.adminSearch').on('submit.adminSearch', "#admin-content #searchForm", function (e) {
+            e.preventDefault();
+            if (!currentOption) {
+                alert("먼저 옵션을 선택하세요.");
+                return;
+            }
+            const params = $(this).serialize();
+            $("#admin-content").load(`/admin/option/${currentOption}?${params}`);
+        });
+
+        // 페이징 링크 클릭 시
+        $(document).off('click.adminPaging').on('click.adminPaging', "#admin-content .pagination a", function (e) {
+            e.preventDefault();
+            const url = $(this).attr("href");
+            $("#admin-content").load(url);
+        });
+
+        // 목록의 행 클릭 시 (상세 페이지 로드)
+        $(document).off('click.adminRow').on('click.adminRow', "#admin-content .row-click", function () {
+            const requestId = $(this).data("id");
+            const option = $(this).data("option") || currentOption;
+            if (!option) return;
+            const url = `/admin/detail/${option}/${requestId}`;
+            $("#admin-content").load(url);
+        });
+    });
     // 공급업체 목록의 '신규등록' 버튼 클릭 시
     $(document).off('click.adminNewSupply').on('click.adminNewSupply', "#admin-content #newSupplyBtn", function() {
         $("#admin-content").load('/admin/supply/new');

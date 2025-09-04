@@ -6,6 +6,7 @@ import com.kc.kc_project.dto.NoticeFileDTO;
 import com.kc.kc_project.dto.PageRequestDTO;
 import com.kc.kc_project.service.EmailService;
 import com.kc.kc_project.service.NoticeService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,13 +31,20 @@ public class CustomerController {
 
     private final NoticeService noticeService;
 
+    private String handleSpaRequest(HttpServletRequest request, String fragmentPath) {
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return fragmentPath;
+        }
+        return "forward:/";
+    }
+
     @GetMapping("")
-    public String customerServicePage(){
-        return "customer/customer_service";
+    public String customerServicePage(HttpServletRequest request){
+        return handleSpaRequest(request, "customer/customer_service");
     }
 
     @GetMapping("/notice")
-    public String noticePage(Model model, @ModelAttribute PageRequestDTO pageRequestDTO) {
+    public String noticePage(Model model, @ModelAttribute PageRequestDTO pageRequestDTO, HttpServletRequest request) {
 
         if (pageRequestDTO.getPage() <= 0) pageRequestDTO.setPage(1);
         if (pageRequestDTO.getSize() <= 0) pageRequestDTO.setSize(10);
@@ -48,14 +56,14 @@ public class CustomerController {
 
         model.addAttribute("noticeList", noticeList);
 
-        return "customer/notice";
+        return handleSpaRequest(request, "customer/notice");
     }
 
     @GetMapping("/notice/{id}")
-    public String noticeDetailPage(@PathVariable("id") Long id, Model model) {
+    public String noticeDetailPage(@PathVariable("id") Long id, Model model, HttpServletRequest request) {
         NoticeDTO notice = noticeService.findNoticeDetail(id);
         model.addAttribute("notice", notice);
-        return "customer/detail_notice"; // 상세 페이지 템플릿
+        return handleSpaRequest(request, "customer/detail_notice");
     }
 
     @GetMapping("/notice/file/{fileNum}")
@@ -138,13 +146,13 @@ public class CustomerController {
     }
 
     @GetMapping("/notice/modify/{id}")
-    public String modifyNoticeForm(@PathVariable("id") Long id, Model model, HttpSession session) {
+    public String modifyNoticeForm(@PathVariable("id") Long id, Model model, HttpSession session, HttpServletRequest request) {
         String role = (String) session.getAttribute("role");
         if (!"ADMIN".equals(role)) { return "redirect:/customer/notice"; } // 권한 없으면 목록으로
 
         NoticeDTO notice = noticeService.findNoticeForModify(id);
         model.addAttribute("notice", notice);
-        return "customer/modify_notice";
+        return handleSpaRequest(request, "customer/modify_notice");
     }
 
     // 수정 처리
@@ -169,12 +177,12 @@ public class CustomerController {
     }
 
     @GetMapping("/notice/write")
-    public String writeNoticeForm(HttpSession session) {
+    public String writeNoticeForm(HttpSession session, HttpServletRequest request) {
         String role = (String) session.getAttribute("role");
         if (!"ADMIN".equals(role)) {
             return "redirect:/customer/notice"; // 권한 없으면 목록으로
         }
-        return "customer/write_notice";
+        return handleSpaRequest(request, "customer/write_notice");
     }
 
     @PostMapping("/notice/save")
@@ -212,28 +220,28 @@ public class CustomerController {
 
 
     @GetMapping("/faq")
-    public String faqPage(Model model, @ModelAttribute PageRequestDTO pageRequestDTO) {
+    public String faqPage(Model model, @ModelAttribute PageRequestDTO pageRequestDTO, HttpServletRequest request) {
         List<NoticeDTO> faqList = noticeService.findNoticeList(pageRequestDTO, "FAQ"); // 타입: FAQ
         int totalCount = noticeService.getTotalCount("FAQ");
         model.addAttribute("faqList", faqList);
 
-        return "customer/faq";
+        return handleSpaRequest(request, "customer/faq");
     }
 
     @GetMapping("/faq/{id}")
-    public String faqDetailPage(@PathVariable("id") Long id, Model model) {
+    public String faqDetailPage(@PathVariable("id") Long id, Model model, HttpServletRequest request) {
         NoticeDTO faq = noticeService.findNoticeDetail(id);
         model.addAttribute("notice", faq);
-        return "customer/detail_faq";
+        return handleSpaRequest(request, "customer/detail_faq");
     }
 
     @GetMapping("/faq/write")
-    public String writeFaqForm(HttpSession session) {
+    public String writeFaqForm(HttpSession session, HttpServletRequest request) {
         String role = (String) session.getAttribute("role");
         if (!"ADMIN".equals(role)) {
-            return "redirect:/customer/faq";
+            return handleSpaRequest(request, "customer/faq");
         }
-        return "customer/write_faq";
+        return handleSpaRequest(request, "customer/write_faq");
     }
 
     @PostMapping("/faq/save")
@@ -284,14 +292,14 @@ public class CustomerController {
     }
 
     @GetMapping("/faq/modify/{id}")
-    public String modifyFaqForm(@PathVariable("id") Long id, Model model, HttpSession session) {
+    public String modifyFaqForm(@PathVariable("id") Long id, Model model, HttpSession session, HttpServletRequest request) {
         String role = (String) session.getAttribute("role");
         if (!"ADMIN".equals(role)) {
-            return "redirect:/customer/faq";
+            return handleSpaRequest(request, "customer/faq");
         }
         NoticeDTO faq = noticeService.findNoticeForModify(id);
         model.addAttribute("notice", faq);
-        return "customer/modify_faq";
+        return handleSpaRequest(request, "customer/modify_faq");
     }
 
     @PostMapping("/faq/update")
@@ -313,26 +321,28 @@ public class CustomerController {
     }
 
     @GetMapping("/archive")
-    public String archivePage(Model model, @ModelAttribute PageRequestDTO pageRequestDTO) {
+    public String archivePage(Model model, @ModelAttribute PageRequestDTO pageRequestDTO, HttpServletRequest request) {
         List<NoticeDTO> archiveList = noticeService.findNoticeList(pageRequestDTO, "ARCHIVE");
         int totalCount = noticeService.getTotalCount("ARCHIVE");
         model.addAttribute("archiveList", archiveList);
         // 페이징 관련 모델 추가
-        return "customer/archive";
+        return handleSpaRequest(request, "customer/archive");
     }
 
     @GetMapping("/archive/{id}")
-    public String archiveDetailPage(@PathVariable("id") Long id, Model model) {
+    public String archiveDetailPage(@PathVariable("id") Long id, Model model, HttpServletRequest request) {
         NoticeDTO archive = noticeService.findNoticeDetail(id);
         model.addAttribute("notice", archive);
-        return "customer/detail_archive";
+        return handleSpaRequest(request, "customer/detail_archive");
     }
 
     @GetMapping("/archive/write")
-    public String writeArchiveForm(HttpSession session) {
+    public String writeArchiveForm(HttpSession session, HttpServletRequest request) {
         String role = (String) session.getAttribute("role");
-        if (!"ADMIN".equals(role)) { return "redirect:/customer/archive"; }
-        return "customer/write_archive";
+        if (!"ADMIN".equals(role)) {
+            return handleSpaRequest(request, "customer/archive");
+        }
+        return handleSpaRequest(request, "customer/write_archive");
     }
 
     @PostMapping("/archive/save")
@@ -371,14 +381,14 @@ public class CustomerController {
     }
 
     @GetMapping("/archive/modify/{id}")
-    public String modifyArchiveForm(@PathVariable("id") Long id, Model model, HttpSession session) {
+    public String modifyArchiveForm(@PathVariable("id") Long id, Model model, HttpSession session, HttpServletRequest request) {
         String role = (String) session.getAttribute("role");
         if (!"ADMIN".equals(role)) {
-            return "redirect:/customer/faq";
+            return handleSpaRequest(request, "customer/archive");
         }
         NoticeDTO archive = noticeService.findNoticeForModify(id);
         model.addAttribute("notice", archive);
-        return "customer/modify_archive";
+        return handleSpaRequest(request, "customer/modify_archive");
     }
 
     @PostMapping("/archive/update")
@@ -400,8 +410,8 @@ public class CustomerController {
     }
 
     @GetMapping("/inquiry")
-    public String inquiryPage() {
-        return "customer/inquiry";
+    public String inquiryPage(HttpServletRequest request) {
+        return handleSpaRequest(request, "customer/inquiry");
     }
 
     //이메일 발송 관련코드

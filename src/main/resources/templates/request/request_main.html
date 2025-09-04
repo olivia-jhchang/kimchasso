@@ -23,28 +23,52 @@
 <script>
     $(document).ready(function() {
         let currentMode = "voucher";
+        const $requestForm = $('form');
 
         function loadRequestList(mode, page = 1) {
-            const url = (mode === "voucher")
+            const listUrl = (mode === "voucher")
                 ? `/request/list?page=${page}&size=10`
                 : `/request/list_adjust?page=${page}&size=10`;
-            $('#request-list-content').load(url);
+            $('#request-list-content').load(listUrl);
         }
 
-        // 라디오 버튼(탭) 변경 시
-        $('input[name="option_request"]').change(function() {
-            currentMode = $(this).val();
-            loadRequestList(currentMode);
-            // location.hash = currentMode + "-list";
-        });
+        // URL을 분석하여 페이지의 초기 상태(탭, 콘텐츠)를 설정하는 함수
+        function initializeRequestPage(path) {
+            const pathSegments = path.split('/').filter(p => p);
+            let mode = "voucher"; // 기본값
+            let page = 1;
+
+            // URL에서 mode와 page 정보를 추출
+            if (path.includes('list_adjust')) {
+                mode = 'adjust';
+            }
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('page')) {
+                page = parseInt(urlParams.get('page'), 10);
+            }
+
+            $requestForm.find('input[name="option_request"][value="' + mode + '"]').prop('checked', true);
+            loadRequestList(mode, page);
+        }
 
         const $content = $('#content');
+
+        // 라디오 버튼(탭) 변경 시
+        $requestForm.on('change', 'input[name="option_request"]', function() {
+            const currentMode = $(this).val();
+            // 탭 전환 시에는 항상 1페이지 목록으로 이동
+            const pageUrl = (currentMode === "voucher") ? "/request/list" : "/request/list_adjust";
+            history.pushState({ path: pageUrl }, '', pageUrl);
+            loadRequestList(currentMode);
+        });
 
         // 신규 신청 버튼 클릭
         $content.off('click.requestSave').on('click.requestSave', '#btn-save-form', function(e){
             e.preventDefault();
-            const url = (currentMode === "voucher") ? "/request/save" : "/request/save_adjust";
-            $content.load(url);
+            const currentMode = $requestForm.find('input[name="option_request"]:checked').val();
+            const saveUrl = (currentMode === "voucher") ? "/request/save" : "/request/save_adjust";
+            history.pushState({ path: saveUrl }, '', saveUrl);
+            $content.load(saveUrl);
         });
 
         // 상세 페이지 이동
@@ -56,23 +80,28 @@
                 alert('이미 승인 처리된 건입니다.');
                 return;
             }
-
+            const currentMode = $requestForm.find('input[name="option_request"]:checked').val();
             const requestNum = $(this).data('request-num');
-            const url = (currentMode === "voucher")
+            const detailUrl = (currentMode === "voucher")
                 ? `/request/detail/${requestNum}`
                 : `/request/detail_adjust/${requestNum}`;
-            $content.load(url);
-            location.hash = currentMode + "-detail-" + requestNum;
+            history.pushState({ path: detailUrl }, '', detailUrl);
+            $content.load(detailUrl);
         });
 
         // 페이지네이션 클릭
         $content.off('click.requestPaging').on('click.requestPaging', '#request-list-content .page-link', function(e) {
             e.preventDefault();
+            const currentMode = $requestForm.find('input[name="option_request"]:checked').val();
             const page = $(this).data("page");
+            const pageUrl = (currentMode === "voucher")
+                ? `/request/list?page=${page}`
+                : `/request/list_adjust?page=${page}`;
+            history.pushState({ path: pageUrl }, '', pageUrl);
             loadRequestList(currentMode, page);
         });
 
-        loadRequestList(currentMode);
+        initializeRequestPage(location.pathname + location.search);
     });
 </script>
 </body>

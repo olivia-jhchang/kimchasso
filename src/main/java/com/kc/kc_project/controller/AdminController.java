@@ -5,6 +5,7 @@ import com.kc.kc_project.dto.PageRequestDTO;
 import com.kc.kc_project.dto.VoucherStatusDTO;
 import com.kc.kc_project.service.KcBoardService;
 import com.kc.kc_project.service.VoucherStatusService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import com.kc.kc_project.dto.KcInfoDTO;
 import com.kc.kc_project.service.KcRequestService;
@@ -29,14 +30,21 @@ public class AdminController {
     private final KcBoardService kcBoardService;
     private final VoucherStatusService voucherStatusService;
 
+    private String handleSpaRequest(HttpServletRequest request, String fragmentPath) {
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return fragmentPath;
+        }
+        return "forward:/";
+    }
+
     @GetMapping("/admin")
-    public String adminDashboard(HttpSession session) {
+    public String adminDashboard(HttpSession session, HttpServletRequest request) {
         String role = (String) session.getAttribute("role");
         if (role == null || !role.equals("ADMIN")) {
-            // 접근 거부 처리
             return "redirect:/";
         }
-        return "admin/admin_page"; // 관리자 메인 페이지
+
+        return handleSpaRequest(request, "admin/admin_page");
     }
 
     // 관리자 옵션별 탭 로딩 (Ajax로 불러옴)
@@ -44,7 +52,8 @@ public class AdminController {
     public String loadAdminOption(@PathVariable("option") int option,
                                   @ModelAttribute PageRequestDTO pageRequestDTO,
                                   Model model,
-                                  HttpSession session) {
+                                  HttpSession session,
+                                  HttpServletRequest request) {
 
         String role = (String) session.getAttribute("role");
         if (role == null || !"ADMIN".equals(role)) {
@@ -74,31 +83,31 @@ public class AdminController {
                 model.addAttribute("pageNumbers", pageNumbers);
                 model.addAttribute("totalPages", totalPages);
 
-                return "admin/option_voucher_status";
+                return handleSpaRequest(request, "admin/option_voucher_status");
 
             case 2:
                 // 바우처 신청 관리 (검색 조건 포함)
                 addPagingAttributesToModel(model, pageRequestDTO,
                         kcRequestService::searchVoucherList,
                         kcRequestService::countSearchVoucherList);
-                return "admin/option_voucher_manage";
+                return handleSpaRequest(request, "admin/option_voucher_manage");
 
             case 3:
                 // 정산 신청 관리
                 addPagingAttributesToModel(model, pageRequestDTO,
                         kcRequestService::searchAdjustList,
                         kcRequestService::countSearchAdjustList);
-                return "admin/option_adjust_manage";
+                return handleSpaRequest(request, "admin/option_adjust_manage");
 
             case 4:
                 // 공급업체 관리
                 addBoardPagingAttributesToModel(model, pageRequestDTO,
                         kcBoardService::searchSuppliers, // 새로 만들 메소드
                         kcBoardService::countSuppliers);
-                return "admin/option_supply_manage";
+                return handleSpaRequest(request, "admin/option_supply_manage");
 
             default:
-                return "admin/admin_default"; // fallback
+                return handleSpaRequest(request, "admin/admin_default"); // fallback
         }
     }
 
@@ -106,7 +115,8 @@ public class AdminController {
     public String loadDetailPage(@PathVariable("option") int option,
                                  @PathVariable("id") Long id,
                                  Model model,
-                                 HttpSession session) {
+                                 HttpSession session,
+                                 HttpServletRequest request) {
         String role = (String) session.getAttribute("role");
         if (role == null || !"ADMIN".equals(role)) {
             return "redirect:/";
@@ -117,28 +127,28 @@ public class AdminController {
                 // 바우처현황 상세
                 KcInfoDTO voucherStatus = kcRequestService.findByIdVoucherAdjust(id);
                 model.addAttribute("detail", voucherStatus);
-                return "admin/detail_voucher_status";
+                return handleSpaRequest(request, "admin/detail_voucher_status");
 
             case 2:
                 // 바우처 신청 상세
                 KcInfoDTO voucher = kcRequestService.findByIdVoucher(id);
                 model.addAttribute("detail", voucher);
-                return "admin/detail_voucher_manage";
+                return handleSpaRequest(request, "admin/detail_voucher_manage");
 
             case 3:
                 // 정산 신청 상세
                 KcInfoDTO adjust = kcRequestService.findByIdVoucherAdjust(id);
                 model.addAttribute("detail", adjust);
-                return "admin/detail_adjust_manage";
+                return handleSpaRequest(request, "admin/detail_adjust_manage");
 
             case 4:
                 // 공급업체 관리 상세
                 KcBoardDTO supply = kcBoardService.findSupplyById(id);
                 model.addAttribute("supply", supply); // 모델명을 supply로 변경
-                return "admin/detail_supply_manage";
+                return handleSpaRequest(request, "admin/detail_supply_managae");
 
             default:
-                return "admin/admin_default";
+                return handleSpaRequest(request, "admin/admin_default");
         }
     }
 
@@ -243,8 +253,8 @@ public class AdminController {
 
     // 신규 등록 페이지로 이동
     @GetMapping("/admin/supply/new")
-    public String newSupplyForm() {
-        return "admin/newinst_supply_manage";
+    public String newSupplyForm(HttpServletRequest request) {
+        return handleSpaRequest(request, "admin/newinst_supply_manage");
     }
 
     // 신규 등록 처리 (직접 입력 방식) 아래는 엑셀
@@ -305,8 +315,8 @@ public class AdminController {
 
 
     @GetMapping("/admin/status/settings")
-    public String settingsPage() {
-        return "admin/status_settings";
+    public String settingsPage(HttpServletRequest request) {
+        return handleSpaRequest(request, "admin/status_settings");
     }
 
     @GetMapping("/admin/status/api/data")
@@ -334,8 +344,8 @@ public class AdminController {
 
     //바우쳐 현황 엑셀등록
     @GetMapping("/admin/adjust/excel-upload")
-    public String adjustExcelUploadPage() {
-        return "admin/adjust_excel_upload";
+    public String adjustExcelUploadPage(HttpServletRequest request) {
+        return handleSpaRequest(request, "admin/adjust_excel_upload");
     }
 
     @PostMapping("/admin/adjust/excel/preview")

@@ -7,6 +7,7 @@ import com.kc.kc_project.dto.PageRequestDTO;
 import com.kc.kc_project.repository.KcRepository;
 import com.kc.kc_project.service.KcBoardService;
 import com.kc.kc_project.service.KcRequestService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
@@ -27,15 +28,22 @@ import java.util.Map;
 public class KcRequestController {
     private final KcRequestService kcRequestService;
 
+    private String handleSpaRequest(HttpServletRequest request, String fragmentPath) {
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return fragmentPath; // AJAX 요청이면 HTML 조각 반환
+        }
+        return "forward:/";
+    }
+
     @GetMapping("/main")
-    public String requestMainPage() {
-        return "request/request_main";
+    public String requestMainPage(HttpServletRequest request) {
+        return handleSpaRequest(request, "request/request_main");
     }
 
     @GetMapping("/save")
-    public String save(Model model) {
+    public String save(Model model, HttpServletRequest request) {
         model.addAttribute("request", new KcInfoDTO());
-        return "request/request_save :: saveFragment";
+        return handleSpaRequest(request, "request/request_save :: saveFragment");
     }
 
     @PostMapping("/save")
@@ -67,7 +75,7 @@ public class KcRequestController {
     public String findAll(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
-            Model model) {
+            Model model, HttpServletRequest request) {
 
         List<KcInfoDTO> list = kcRequestService.findPageVoucher(page, size);
         int totalCount = kcRequestService.countAllVoucher();
@@ -75,14 +83,14 @@ public class KcRequestController {
         model.addAttribute("KcRequestList", list);
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", (int)Math.ceil((double)totalCount / size));
-        return "request/voucher_list";
+        return handleSpaRequest(request, "request/voucher_list");
     }
 
     @GetMapping("detail/{requestNum}")
-    public String findById(@PathVariable("requestNum") Long requestNum, Model model){
+    public String findById(@PathVariable("requestNum") Long requestNum, Model model, HttpServletRequest request){
         KcInfoDTO kcInfoDTO = kcRequestService.findByIdVoucher(requestNum);
         model.addAttribute("request", kcInfoDTO);
-        return "request/request_detail :: detailFragment";
+        return handleSpaRequest(request, "request/request_detail :: detailFragment");
     }
 
     @PostMapping("/update/{requestNum}")
@@ -123,9 +131,9 @@ public class KcRequestController {
     // 여기서부터 정산
 
     @GetMapping("/save_adjust")
-    public String saveAdjust(Model model) {
+    public String saveAdjust(Model model, HttpServletRequest request) {
         model.addAttribute("request", new KcInfoDTO());
-        return "request/adjustment_save :: saveFragment";
+        return handleSpaRequest(request, "request/adjustment_save :: saveFragment");
     }
 
     @PostMapping("/save_adjust")
@@ -164,7 +172,7 @@ public class KcRequestController {
     public String findAllAdjust(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
-            Model model) {
+            Model model, HttpServletRequest request) {
 
         List<KcInfoDTO> list = kcRequestService.findPageVoucherAdjust(page, size);
         int totalCount = kcRequestService.countAllVoucherAdjust();
@@ -172,14 +180,14 @@ public class KcRequestController {
         model.addAttribute("KcRequestList", list);
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", (int)Math.ceil((double)totalCount / size));
-        return "request/adjustment_list";
+        return handleSpaRequest(request, "request/adjustment_list");
     }
 
     @GetMapping("/detail_adjust/{requestNum}")
-    public String findByIdAdjust(@PathVariable("requestNum") Long requestNum, Model model){
+    public String findByIdAdjust(@PathVariable("requestNum") Long requestNum, Model model, HttpServletRequest request){
         KcInfoDTO kcInfoDTO = kcRequestService.findByIdVoucherAdjust(requestNum);
         model.addAttribute("request", kcInfoDTO);
-        return "request/adjustment_detail :: detailFragment";
+        return handleSpaRequest(request, "request/adjustment_detail :: detailFragment");
     }
 
     @PostMapping("/update_adjust/{requestNum}")
