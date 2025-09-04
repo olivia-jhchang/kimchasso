@@ -8,6 +8,8 @@ import com.kc.kc_project.repository.KcRepository;
 import com.kc.kc_project.service.KcBoardService;
 import com.kc.kc_project.service.KcRequestService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
@@ -16,6 +18,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
@@ -87,8 +90,21 @@ public class KcRequestController {
     }
 
     @GetMapping("detail/{requestNum}")
-    public String findById(@PathVariable("requestNum") Long requestNum, Model model, HttpServletRequest request){
+    public String findById(@PathVariable("requestNum") Long requestNum, Model model, HttpServletRequest request, HttpSession session, HttpServletResponse response) throws IOException {
         KcInfoDTO kcInfoDTO = kcRequestService.findByIdVoucher(requestNum);
+        KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+        String userRole = (String) session.getAttribute("role");
+
+        if (kcInfoDTO == null || loginUser == null ||
+                (!"ADMIN".equals(userRole) && !loginUser.getMember_num().equals(kcInfoDTO.getMember_num()))) {
+
+            log.warn("권한 없는 사용자가 바우처 상세 페이지 접근 시도. 사용자: {}, 요청번호: {}", loginUser != null ? loginUser.getMember_num() : "비로그인", requestNum);
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN); // 403 상태 코드
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("권한이 없는 접근입니다.");
+            return null;
+        }
+
         model.addAttribute("request", kcInfoDTO);
         return handleSpaRequest(request, "request/request_detail :: detailFragment");
     }
@@ -184,8 +200,21 @@ public class KcRequestController {
     }
 
     @GetMapping("/detail_adjust/{requestNum}")
-    public String findByIdAdjust(@PathVariable("requestNum") Long requestNum, Model model, HttpServletRequest request){
+    public String findByIdAdjust(@PathVariable("requestNum") Long requestNum, Model model, HttpServletRequest request, HttpSession session, HttpServletResponse response)  throws IOException {
         KcInfoDTO kcInfoDTO = kcRequestService.findByIdVoucherAdjust(requestNum);
+        KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+        String userRole = (String) session.getAttribute("role");
+
+        if (kcInfoDTO == null || loginUser == null ||
+                (!"ADMIN".equals(userRole) && !loginUser.getMember_num().equals(kcInfoDTO.getMember_num()))) {
+
+            log.warn("권한 없는 사용자가 정산 상세 페이지 접근 시도. 사용자: {}, 요청번호: {}", loginUser != null ? loginUser.getMember_num() : "비로그인", requestNum);
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN); // 403 상태 코드
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("권한이 없는 접근입니다.");
+            return null;
+        }
+
         model.addAttribute("request", kcInfoDTO);
         return handleSpaRequest(request, "request/adjustment_detail :: detailFragment");
     }

@@ -87,6 +87,12 @@
                 : `/request/detail_adjust/${requestNum}`;
             history.pushState({ path: detailUrl }, '', detailUrl);
             $content.load(detailUrl);
+            $content.load(detailUrl, function(response, status, xhr) {
+                if (status === "error") {
+                    alert(xhr.responseText);
+                    history.back();
+                }
+            });
         });
 
         // 페이지네이션 클릭

@@ -145,7 +145,7 @@ public class AdminController {
                 // 공급업체 관리 상세
                 KcBoardDTO supply = kcBoardService.findSupplyById(id);
                 model.addAttribute("supply", supply); // 모델명을 supply로 변경
-                return handleSpaRequest(request, "admin/detail_supply_managae");
+                return handleSpaRequest(request, "admin/detail_supply_manage");
 
             default:
                 return handleSpaRequest(request, "admin/admin_default");

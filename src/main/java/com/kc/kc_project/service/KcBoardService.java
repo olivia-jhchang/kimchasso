@@ -99,46 +99,35 @@ public class KcBoardService {
     @Transactional
     public int registerSuppliersFromExcel(MultipartFile file) throws Exception {
         InputStream inputStream = file.getInputStream();
-        Workbook workbook = WorkbookFactory.create(inputStream); // .xlsx 형식용
-        Sheet sheet = workbook.getSheetAt(0); // 첫 번째 시트
-
-        int registeredCount = 0;
         DataFormatter formatter = new DataFormatter();
 
-        // 첫 번째 행(제목)은 건너뛰고 두 번째 행부터 읽음
-        for (int i = 0; i <= sheet.getLastRowNum(); i++) {
-            Row row = sheet.getRow(i);
-            if (row == null) continue;
+        try (Workbook workbook = WorkbookFactory.create(inputStream)) {
+            Sheet sheet = workbook.getSheetAt(0);
+            int registeredCount = 0;
 
-            String companyName = getCellStringValue(row.getCell(0), formatter);
-            String companyNum = getCellStringValue(row.getCell(1), formatter);
+            for (int i = 0; i <= sheet.getLastRowNum(); i++) {
+                Row row = sheet.getRow(i);
+                if (row == null) continue;
 
-            if (companyName.isEmpty() || companyNum.isEmpty()) {
-                continue;
+                String companyName = formatter.formatCellValue(row.getCell(0)).trim();
+                String companyNum = formatter.formatCellValue(row.getCell(1)).trim();
+
+                if (companyName.isEmpty() || companyNum.isEmpty()) {
+                    continue;
+                }
+
+                KcBoardDTO supply = new KcBoardDTO();
+                supply.setCompany_name(companyName);
+                supply.setCompany_num(companyNum);
+                supply.setCeo_name(formatter.formatCellValue(row.getCell(2)).trim());
+                supply.setPhone_num(formatter.formatCellValue(row.getCell(3)).trim());
+                supply.setApprove_YN("Y");
+
+                createNewSupply(supply);
+                registeredCount++;
             }
-
-            KcBoardDTO supply = new KcBoardDTO();
-            // A열: 업체명, B열: 사업자번호, C열: 대표자명, D열: 대표연락처
-            supply.setCompany_name(companyName);
-            supply.setCompany_num(getCellStringValue(row.getCell(1), formatter));
-            supply.setCeo_name(getCellStringValue(row.getCell(2), formatter));
-            supply.setPhone_num(getCellStringValue(row.getCell(3), formatter));
-
-            supply.setApprove_YN("Y");
-
-            // 각 행을 DB에 저장
-            createNewSupply(supply);
-            registeredCount++;
+            return registeredCount;
         }
-        workbook.close();
-        return registeredCount;
-    }
-
-    private String getCellStringValue(Cell cell, DataFormatter formatter) {
-        if (cell == null) {
-            return "";
-        }
-        return formatter.formatCellValue(cell).trim();
     }
 
     //관리자페이지에서 바우처 현황 업데이트할때 사용자 입금일자와 지원금액을 최종정산하는부분

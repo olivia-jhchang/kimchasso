@@ -145,7 +145,7 @@
     });
 
     // 모든 상세/신규 폼 제출 시 (팝업 띄우기)
-    $(document).off('submit.adminForm').on('submit.adminForm', "#admin-content #approveForm, #admin-content #supplyDetailForm, #admin-content #adjustCompleteForm, #admin-content #newSupplyForm, #admin-content #settings-form", function(e) {
+    $(document).off('submit.adminForm').on('submit.adminForm', "#admin-content #approveForm, #admin-content #supplyDetailForm, #admin-content #adjustCompleteForm, #admin-content #newSupplyForm, #admin-content #settings-form, #admin-content #newSupplyFormExcel", function(e) {
         e.preventDefault();
         $("#admin-popup-save, #admin-popup-overlay").show();
     });
@@ -191,13 +191,26 @@
         const action = $(this).data("action");
 
         if (action === "save") {
-            const $form = $("#admin-content form:first"); // 현재 로드된 폼을 찾음
+            const $form = $("#admin-content form:visible:first"); // 현재 로드된 폼을 찾음
             let ajaxUrl = '';
             let ajaxData = {};
             let ajaxContentType = 'application/json'; // 기본 Content-Type
+            let ajaxProcessData = true;
 
-            // 현재 탭(currentOption)에 따라 URL과 보낼 데이터를 분기
-            if (currentOption === '2') { // 바우처 상세 (수정)
+            const formId = $form.attr('id');
+
+            if (formId === 'newSupplyForm') { // 신규 공급업체 (직접 등록)
+                ajaxUrl = '/admin/supply/create';
+                ajaxData = $form.serialize();
+                ajaxContentType = 'application/x-www-form-urlencoded; charset=UTF-8';
+
+            } else if (formId === 'newSupplyFormExcel') { // 신규 공급업체 (엑셀)
+                ajaxUrl = '/admin/supply/upload-excel';
+                ajaxData = new FormData($form[0]);
+                ajaxContentType = false;
+                ajaxProcessData = false;
+
+            } else if (currentOption === '2') { // 바우처 상세 (수정)
                 ajaxUrl = '/admin/voucher/updateStatus';
                 ajaxData = JSON.stringify({
                     request_num: $form.find('input[name="request_num"]').val(),
@@ -238,10 +251,13 @@
                 type: 'POST',
                 url: ajaxUrl,
                 contentType: ajaxContentType,
+                processData: ajaxProcessData,
                 data: ajaxData,
                 success: function (response) {
                     alert(response);
-                    const returnOption = ($form.attr('id') === 'adjustCompleteForm') ? '1' : currentOption;
+                    const returnOption = (formId === 'newSupplyForm' || formId === 'newSupplyFormExcel')
+                        ? '4'
+                        : ((formId === 'adjustCompleteForm') ? '1' : currentOption);
                     $("#admin-content").load(`/admin/option/${returnOption}`);
                 },
                 error: function (xhr) { alert('오류: ' + xhr.responseText); },
@@ -251,7 +267,8 @@
             });
 
         } else if (action === "return") {
-            $("#admin-content").load(`/admin/option/${currentOption}`);
+            const returnOption = currentOption || '4';
+            $("#admin-content").load(`/admin/option/${returnOption}`);
             $(".popup-wrap, #admin-popup-overlay").hide();
 
         } else if (action === "excel-save") {

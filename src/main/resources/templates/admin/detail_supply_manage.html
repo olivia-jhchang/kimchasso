@@ -70,10 +70,10 @@
             let formattedValue = '';
 
             if (value.length > 3) {
-                formattedValue += value.substring(0,3) + '-';
-                if (value.length > 7) {
-                    formattedValue += value.substring(3, 7) + '-';
-                    formattedValue += value.substring(7, 11);
+                formattedValue += value.substring(0, 3) + '-';
+                if (value.length > 5) { // 3 + 2 자리를 넘으면
+                    formattedValue += value.substring(3, 5) + '-';
+                    formattedValue += value.substring(5, 10); // 나머지 5자리
                 } else {
                     formattedValue += value.substring(3);
                 }

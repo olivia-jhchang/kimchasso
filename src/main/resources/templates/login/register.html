@@ -81,8 +81,9 @@
 
                 if (value.length > 3) {
                     formattedValue += value.substring(0, 3) + '-';
-                    if (value.length > 7) {
-                        formattedValue += value.substring(3, 7) + '-' + value.substring(7, 11);
+                    if (value.length > 5) { // 3 + 2 자리를 넘으면
+                        formattedValue += value.substring(3, 5) + '-';
+                        formattedValue += value.substring(5, 10); // 나머지 5자리
                     } else {
                         formattedValue += value.substring(3);
                     }
@@ -127,13 +128,13 @@
             // 필수 필드에 입력이 발생하면 유효성 검사 실행
             $requiredFields3.on('keyup change paste input', validateStep3);
 
-            // 2. 연락처/전화번호 (문자 입력 방지)
+            // 연락처/전화번호 (문자 입력 방지)
             $step3.find('#manager_phone, #phone_num').on('input', function() {
                 let value = $(this).val().replace(/[a-zA-Zㄱ-ㅎㅏ-ㅣ가-힣]/g, '');
                 $(this).val(value);
             });
 
-            // 3. 이메일 형식 유효성 검사 (실시간)
+            // 이메일 형식 유효성 검사 (실시간)
             $step3.find('#email').on('blur', function() {
                 const email = $(this).val();
                 const $errorMsg = $('#email-error');
