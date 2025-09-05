@@ -31,6 +31,12 @@
                 <input type="date" name="endDate" th:value="${pageRequestDTO.endDate}">
             </div>
             <div>
+                <label>지역:</label>
+                <label><input type="checkbox" name="regions" value="서울" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '서울')}"> 서울</label>
+                <label><input type="checkbox" name="regions" value="경기" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '경기')}"> 경기</label>
+                <label><input type="checkbox" name="regions" value="강원" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '강원')}"> 강원</label>
+            </div>
+            <div>
                 <select name="searchType">
                     <option value="">--검색항목--</option>
                     <option value="company_name" th:selected="${pageRequestDTO.searchType == 'company_name'}">공급업체명</option>
@@ -47,10 +53,15 @@
             <button type="submit">조회</button>
         </form>
 
+        <div style="margin: 10px 0; text-align: right;">
+            <button type="button" class="excel-download-btn" data-target-url="/admin/download/status">엑셀 다운로드</button>
+        </div>
+
         <table>
             <thead>
             <tr>
                 <th>No.</th>
+                <th>지역</th>
                 <th>바우처 기간</th>
                 <th>공급업체 정보</th>
                 <th>외식업체 정보</th>
@@ -66,7 +77,9 @@
                 class="row-click"
                 th:data-id="${item.request_num}"
                 th:data-option="1">
-                <td th:text="${item.request_num}"></td><td th:text="${item.app_period}"></td>
+                <td th:text="${item.request_num}"></td>
+                <td th:text="${item.region}"></td>
+                <td th:text="${item.app_period}"></td>
                 <td>[[${item.company_name}]]<br>([[${item.company_num}]])</td>
                 <td>[[${item.restauran_name}]]<br>([[${item.restauran_num}]])</td>
                 <td>
@@ -141,5 +154,13 @@
         populateMainSelect();
         $('#period-select').trigger('change');
 
+        //엑셀 다운로드 버튼
+        $(document).off('click.adminExcelDownload').on('click.adminExcelDownload', '#admin-content .excel-download-btn', function() {
+            const targetUrl = $(this).data('target-url');
+            const searchParams = $('#admin-content #searchForm').serialize(); // 현재 검색 조건 가져오기
+
+            // 다운로드 실행
+            window.location.href = targetUrl + '?' + searchParams;
+        });
     })(jQuery);
 </script>

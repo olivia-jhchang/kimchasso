@@ -20,6 +20,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -318,5 +320,28 @@ public class KcRequestController {
                 .build());
 
         return new ResponseEntity<>(fileData, headers, HttpStatus.OK);
+    }
+
+    //엑셀다운
+    @GetMapping("/download/voucher")
+    public void downloadVoucherExcel(HttpSession session, HttpServletResponse response) throws IOException {
+        KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+        setExcelResponseHeaders(response, "Voucher_List");
+        kcRequestService.downloadMyVoucherListAsExcel(loginUser.getMember_num(), response.getOutputStream());
+    }
+
+    @GetMapping("/download/adjust")
+    public void downloadAdjustExcel(HttpSession session, HttpServletResponse response) throws IOException {
+        KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+        setExcelResponseHeaders(response, "Adjust_List");
+        kcRequestService.downloadMyAdjustListAsExcel(loginUser.getMember_num(), response.getOutputStream());
+    }
+
+    private void setExcelResponseHeaders(HttpServletResponse response, String baseFileName) {
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMdd_HHmmss");
+        String timestamp = dateFormat.format(new Date());
+        String fileName = baseFileName + "_" + timestamp + ".xlsx";
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
     }
 }

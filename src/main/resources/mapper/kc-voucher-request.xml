@@ -85,8 +85,11 @@
         SELECT
             ar.request_num,
             ar.member_num,
-            ar.company_num,
-            ar.company_name,
+            kmt.company_num,
+            kmt.company_name,
+            km.ceo_name,
+            ar.company_name AS restauran_name,
+            ar.company_num AS restauran_num,
             ar.app_period,
             ar.approve_status,
             ar.status_updatedate,
@@ -101,10 +104,10 @@
             IF(ar.supply_docs IS NOT NULL AND LENGTH(ar.supply_docs) > 0, 1, 0) AS file_exists_supply
         FROM
             adjust_request ar
-                LEFT JOIN
-            kc_member km ON ar.company_num = km.company_num
-                LEFT JOIN
+        LEFT JOIN
             kc_member_temp kmt ON ar.member_num = kmt.member_num
+        LEFT JOIN
+            kc_member km ON kmt.company_num = km.company_num
         WHERE
             ar.request_num = #{requestNum}
     </select>
@@ -191,6 +194,7 @@
         DATE_FORMAT(vr.status_updatedate, "%Y-%m-%d") AS status_updatedate,
         vr.reject_reason,
         vr.supply_money,
+        vr.region,
 
         kmt.company_name AS company_name,
         kmt.company_num AS company_num,
@@ -202,6 +206,12 @@
         LEFT JOIN
         kc_member_temp kmt ON vr.member_num = kmt.member_num -- member_num으로 JOIN
         <where>
+            <if test="regions != null and !regions.isEmpty()">
+                AND vr.region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
+            </if>
             <if test="startDate != null and startDate != ''"> AND vr.status_updatedate &gt;= #{startDate} </if>
             <if test="endDate != null and endDate != ''"> AND vr.status_updatedate &lt;= #{endDate} </if>
             <if test="searchType != null and keyword != null and keyword != ''">
@@ -279,6 +289,7 @@
         DATE_FORMAT(ar.status_updatedate, "%Y-%m-%d") AS status_updatedate,
         ar.reject_reason,
         ar.adjust_money,
+        ar.region,
 
         kmt.company_name AS company_name,
         kmt.company_num AS company_num,
@@ -290,6 +301,12 @@
         LEFT JOIN
         kc_member_temp kmt ON ar.member_num = kmt.member_num -- member_num으로 JOIN
         <where>
+            <if test="regions != null and !regions.isEmpty()">
+                AND ar.region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
+            </if>
             <if test="startDate != null and startDate != ''"> AND ar.status_updatedate &gt;= #{startDate} </if>
             <if test="endDate != null and endDate != ''"> AND ar.status_updatedate &lt;= #{endDate} </if>
             <if test="searchType != null and keyword != null and keyword != ''">
@@ -346,7 +363,7 @@
     <select id="findAdjustListForStatusPage" parameterType="com.kc.kc_project.dto.PageRequestDTO"
             resultType="com.kc.kc_project.dto.KcInfoDTO">
         SELECT
-        ar.request_num, CONCAT(SUBSTRING_INDEX(ar.app_period, '/', 1), '년 ', SUBSTRING_INDEX(ar.app_period, '/', -1), '분기') AS app_period, ar.company_name, ar.company_num,
+        ar.request_num, CONCAT(SUBSTRING_INDEX(ar.app_period, '/', 1), '년 ', SUBSTRING_INDEX(ar.app_period, '/', -1), '분기') AS app_period,
         ar.approve_status, DATE_FORMAT(ar.status_updatedate, '%Y-%m-%d') as status_updatedate,
         CASE
         WHEN ar.approve_status = 'E' THEN ar.complete_adjust
@@ -355,60 +372,74 @@
         kmt.company_name AS company_name,
         kmt.company_num AS company_num,
         ar.company_name AS restauran_name,
-        ar.company_num AS restauran_num
+        ar.company_num AS restauran_num,
+        ar.region
 
         FROM adjust_request ar
             LEFT JOIN
         kc_member_temp kmt ON ar.member_num = kmt.member_num
         <where>
-            AND approve_status IN ('Y', 'E')
+            AND ar.approve_status IN ('Y', 'E')
             <if test="startDate != null and startDate != ''">
-                AND status_updatedate &gt;= #{startDate}
+                AND ar.status_updatedate &gt;= #{startDate}
             </if>
             <if test="endDate != null and endDate != ''">
-                AND status_updatedate &lt;= DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                AND ar.status_updatedate &lt;= DATE_ADD(#{endDate}, INTERVAL 1 DAY)
             </if>
             <if test="searchType != null and keyword != null and keyword != ''">
                 <choose>
                     <when test="searchType == 'company_name'">
-                        AND company_name LIKE CONCAT('%', #{keyword}, '%')
+                        AND kmt.company_name LIKE CONCAT('%', #{keyword}, '%')
                     </when>
                     <when test="searchType == 'restauran_name'">
-                        AND restauran_name LIKE CONCAT('%', #{keyword}, '%')
+                        AND ar.company_name LIKE CONCAT('%', #{keyword}, '%')
                     </when>
                 </choose>
             </if>
             <if test="approve_status != null and approve_status != ''">
-                AND approve_status = #{approve_status}
+                AND ar.approve_status = #{approve_status}
+            </if>
+            <if test="regions != null and !regions.isEmpty()">
+                AND ar.region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
             </if>
         </where>
-        ORDER BY status_updatedate DESC
+        ORDER BY ar.status_updatedate DESC
         LIMIT #{size} OFFSET #{offset}
     </select>
 
     <select id="countAdjustListForStatusPage" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="int">
         SELECT COUNT(*)
-        FROM adjust_request
+        FROM adjust_request ar LEFT JOIN
+        kc_member_temp kmt ON ar.member_num = kmt.member_num
         <where>
-            AND approve_status IN ('Y', 'E')
+            AND ar.approve_status IN ('Y', 'E')
             <if test="startDate != null and startDate != ''">
-                AND status_updatedate &gt;= #{startDate}
+                AND ar.status_updatedate &gt;= #{startDate}
             </if>
             <if test="endDate != null and endDate != ''">
-                AND status_updatedate &lt;= DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                AND ar.status_updatedate &lt;= DATE_ADD(#{endDate}, INTERVAL 1 DAY)
             </if>
             <if test="searchType != null and keyword != null and keyword != ''">
                 <choose>
                     <when test="searchType == 'company_name'">
-                        AND company_name LIKE CONCAT('%', #{keyword}, '%')
+                        AND kmt.company_name LIKE CONCAT('%', #{keyword}, '%')
                     </when>
                     <when test="searchType == 'restauran_name'">
-                        AND restauran_name LIKE CONCAT('%', #{keyword}, '%')
+                        AND ar.company_name LIKE CONCAT('%', #{keyword}, '%')
                     </when>
                 </choose>
             </if>
             <if test="approve_status != null and approve_status != ''">
-                AND approve_status = #{approve_status}
+                AND ar.approve_status = #{approve_status}
+            </if>
+            <if test="regions != null and !regions.isEmpty()">
+                AND ar.region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
             </if>
         </where>
     </select>
@@ -454,4 +485,158 @@
              #{complete_adjust}
          )
     </insert>
+
+    <select id="findAdjustListForStatusPageForExcel" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+        ar.request_num, CONCAT(SUBSTRING_INDEX(ar.app_period, '/', 1), '년 ', SUBSTRING_INDEX(ar.app_period, '/', -1), '분기') AS app_period,
+        ar.approve_status, DATE_FORMAT(ar.status_updatedate, '%Y-%m-%d') as status_updatedate,
+        CASE
+        WHEN ar.approve_status = 'E' THEN ar.complete_adjust
+        ELSE ar.adjust_money
+        END AS adjust_money,
+        kmt.company_name AS company_name,
+        kmt.company_num AS company_num,
+        ar.company_name AS restauran_name,
+        ar.company_num AS restauran_num,
+        ar.region
+
+        FROM adjust_request ar
+        LEFT JOIN
+        kc_member_temp kmt ON ar.member_num = kmt.member_num
+        <where>
+            AND ar.approve_status IN ('Y', 'E')
+            <if test="startDate != null and startDate != ''">
+                AND ar.status_updatedate &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND ar.status_updatedate &lt;= DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+            <if test="searchType != null and keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'company_name'">
+                        AND kmt.company_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'restauran_name'">
+                        AND ar.company_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                </choose>
+            </if>
+            <if test="approve_status != null and approve_status != ''">
+                AND ar.approve_status = #{approve_status}
+            </if>
+            <if test="regions != null and !regions.isEmpty()">
+                AND ar.region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY ar.status_updatedate DESC
+    </select>
+
+    <select id="searchVoucherListForExcel" parameterType="com.kc.kc_project.dto.PageRequestDTO"
+            resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+        vr.request_num,
+        vr.member_num,
+        CONCAT(SUBSTRING_INDEX(vr.app_period, '/', 1), '년 ', SUBSTRING_INDEX(vr.app_period, '/', -1), '분기') AS app_period,
+        vr.approve_status,
+        DATE_FORMAT(vr.status_updatedate, "%Y-%m-%d") AS status_updatedate,
+        vr.reject_reason,
+        vr.supply_money,
+        vr.region,
+
+        kmt.company_name AS company_name,
+        kmt.company_num AS company_num,
+        vr.company_name AS restauran_name,
+        vr.company_num AS restauran_num
+
+        FROM
+        voucher_request vr
+        LEFT JOIN
+        kc_member_temp kmt ON vr.member_num = kmt.member_num -- member_num으로 JOIN
+        <where>
+            <if test="regions != null and !regions.isEmpty()">
+                AND vr.region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
+            </if>
+            <if test="startDate != null and startDate != ''"> AND vr.status_updatedate &gt;= #{startDate} </if>
+            <if test="endDate != null and endDate != ''"> AND vr.status_updatedate &lt;= #{endDate} </if>
+            <if test="searchType != null and keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'supplyName'">   AND kmt.company_name LIKE CONCAT('%', #{keyword}, '%') </when>
+                    <when test="searchType == 'restaurantName'"> AND vr.company_name LIKE CONCAT('%', #{keyword}, '%') </when>
+                </choose>
+            </if>
+            <if test="approve_status != null and approve_status != ''"> AND vr.approve_status = #{approve_status} </if>
+        </where>
+        ORDER BY vr.request_num DESC
+    </select>
+
+    <select id="searchAdjustListForExcel" parameterType="com.kc.kc_project.dto.PageRequestDTO"
+            resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+        ar.request_num,
+        ar.member_num,
+        CONCAT(SUBSTRING_INDEX(ar.app_period, '/', 1), '년 ', SUBSTRING_INDEX(ar.app_period, '/', -1), '분기') AS app_period,
+        ar.approve_status,
+        DATE_FORMAT(ar.status_updatedate, "%Y-%m-%d") AS status_updatedate,
+        ar.reject_reason,
+        ar.adjust_money,
+        ar.region,
+
+        kmt.company_name AS company_name,
+        kmt.company_num AS company_num,
+        ar.company_name AS restauran_name,
+        ar.company_num AS restauran_num
+
+        FROM
+        adjust_request ar
+        LEFT JOIN
+        kc_member_temp kmt ON ar.member_num = kmt.member_num -- member_num으로 JOIN
+        <where>
+            <if test="regions != null and !regions.isEmpty()">
+                AND ar.region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
+            </if>
+            <if test="startDate != null and startDate != ''"> AND ar.status_updatedate &gt;= #{startDate} </if>
+            <if test="endDate != null and endDate != ''"> AND ar.status_updatedate &lt;= #{endDate} </if>
+            <if test="searchType != null and keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'supplyName'">   AND kmt.company_name LIKE CONCAT('%', #{keyword}, '%') </when>
+                    <when test="searchType == 'restaurantName'"> AND ar.company_name LIKE CONCAT('%', #{keyword}, '%') </when>
+                </choose>
+            </if>
+            <if test="approve_status != null and approve_status != ''"> AND ar.approve_status = #{approve_status} </if>
+        </where>
+        ORDER BY ar.request_num DESC
+    </select>
+
+    <select id="findAllMyVoucherForExcel" parameterType="long" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+            request_num,
+            CONCAT(SUBSTRING_INDEX(app_period, '/', 1), '년 ', SUBSTRING_INDEX(app_period, '/', -1), '분기') AS app_period,
+            company_name,
+            approve_status,
+            supply_money
+        FROM
+            voucher_request
+        ORDER BY request_num DESC
+    </select>
+
+    <select id="findAllMyAdjustForExcel" parameterType="long" resultType="com.kc.kc_project.dto.KcInfoDTO">
+        SELECT
+            request_num,
+            CONCAT(SUBSTRING_INDEX(app_period, '/', 1), '년 ', SUBSTRING_INDEX(app_period, '/', -1), '분기') AS app_period,
+            company_name,
+            approve_status,
+            adjust_money
+        FROM
+            adjust_request
+        ORDER BY request_num DESC
+    </select>
 </mapper>

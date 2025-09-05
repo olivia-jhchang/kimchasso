@@ -294,6 +294,15 @@
         }
     });
 
+    //엑셀다운
+    $(document).off('click.adminExcelDownload').on('click.adminExcelDownload', '#admin-content .excel-download-btn', function() {
+        const targetUrl = $(this).data('target-url');
+        const searchParams = $('#admin-content #searchForm').serialize(); // 현재 검색 조건 가져오기
+
+        // 다운로드 실행
+        window.location.href = targetUrl + '?' + searchParams;
+    });
+
     // 팝업의 '취소/닫기' 버튼 클릭 시
     $(document).off('click.adminPopupClose').on('click.adminPopupClose', ".admin-popup-close, #admin-popup-overlay", function() {
         $(".popup-wrap, #admin-popup-overlay").hide();

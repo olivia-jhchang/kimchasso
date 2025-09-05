@@ -4,14 +4,18 @@ import com.kc.kc_project.dto.*;
 import com.kc.kc_project.repository.KcRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -253,5 +257,135 @@ public class KcRequestService {
             }
             return count;
         }
+    }
+
+    //엑셀 다운받기 (관리자 - 바우처 현황))
+    public void downloadAdjustListForStatusPageAsExcel(PageRequestDTO pageRequestDTO, OutputStream outputStream) throws IOException {
+        List<KcInfoDTO> list = kcRepository.findAllAdjustForStatusPageForExcel(pageRequestDTO);
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Voucher Status List");
+            Row header = sheet.createRow(0);
+            String[] headers = {"No.", "바우처 기간", "공급업체명", "공급업체 사업자번호", "외식업체명", "외식업체 사업자번호", "지역", "상태", "정산 금액"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+
+            for (int i = 0; i < list.size(); i++) {
+                KcInfoDTO dto = list.get(i);
+                Row row = sheet.createRow(i + 1);
+                row.createCell(0).setCellValue(dto.getRequest_num());
+                row.createCell(1).setCellValue(dto.getApp_period());
+                row.createCell(2).setCellValue(dto.getCompany_name());
+                row.createCell(3).setCellValue(dto.getCompany_num());
+                row.createCell(4).setCellValue(dto.getRestauran_name());
+                row.createCell(5).setCellValue(dto.getRestauran_num());
+                row.createCell(6).setCellValue(dto.getRegion());
+                row.createCell(7).setCellValue(Objects.equals(dto.getApprove_status(), "E") ? "정산완료" : "승인");
+                if (dto.getAdjust_money() != null) row.createCell(8).setCellValue(dto.getAdjust_money());
+            }
+            workbook.write(outputStream);
+        }
+    }
+
+    // 관리자 - 바우처 신청 관리
+    public void downloadVoucherListAsExcel(PageRequestDTO pageRequestDTO, OutputStream outputStream) throws IOException {
+        List<KcInfoDTO> list = kcRepository.findAllVoucherForExcel(pageRequestDTO);
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Voucher Request List");
+            Row header = sheet.createRow(0);
+            String[] headers = {"No.", "바우처 기간", "공급업체명", "외식업체명", "지역", "상태", "지원 금액"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+
+            for (int i = 0; i < list.size(); i++) {
+                KcInfoDTO dto = list.get(i);
+                Row row = sheet.createRow(i + 1);
+                row.createCell(0).setCellValue(dto.getRequest_num());
+                row.createCell(1).setCellValue(dto.getApp_period());
+                row.createCell(2).setCellValue(dto.getCompany_name());
+                row.createCell(3).setCellValue(dto.getRestauran_name());
+                row.createCell(4).setCellValue(dto.getRegion());
+                row.createCell(5).setCellValue(convertStatusToString(dto.getApprove_status()));
+                if (dto.getSupply_money() != null) row.createCell(6).setCellValue(dto.getSupply_money());
+            }
+            workbook.write(outputStream);
+        }
+    }
+
+    // 관리자 - 정산 신청 관리
+    public void downloadAdjustListAsExcel(PageRequestDTO pageRequestDTO, OutputStream outputStream) throws IOException {
+        List<KcInfoDTO> list = kcRepository.findAllAdjustForExcel(pageRequestDTO);
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Adjust Request List");
+            Row header = sheet.createRow(0);
+            String[] headers = {"No.", "바우처 기간", "공급업체명", "외식업체명", "지역", "상태", "정산 예정금액"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+
+            for (int i = 0; i < list.size(); i++) {
+                KcInfoDTO dto = list.get(i);
+                Row row = sheet.createRow(i + 1);
+                row.createCell(0).setCellValue(dto.getRequest_num());
+                row.createCell(1).setCellValue(dto.getApp_period());
+                row.createCell(2).setCellValue(dto.getCompany_name());
+                row.createCell(3).setCellValue(dto.getRestauran_name());
+                row.createCell(4).setCellValue(dto.getRegion());
+                row.createCell(5).setCellValue(convertStatusToString(dto.getApprove_status()));
+                if (dto.getAdjust_money() != null) row.createCell(6).setCellValue(dto.getAdjust_money());
+            }
+            workbook.write(outputStream);
+        }
+    }
+
+    // 바우처 신청
+    public void downloadMyVoucherListAsExcel(Long memberNum, OutputStream outputStream) throws IOException {
+        List<KcInfoDTO> list = kcRepository.findAllMyVoucherForExcel(memberNum);
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("My Voucher List");
+            Row header = sheet.createRow(0);
+            String[] headers = {"No.", "바우처 기간", "외식업체명", "상태", "지원 금액"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+
+            for (int i = 0; i < list.size(); i++) {
+                KcInfoDTO dto = list.get(i);
+                Row row = sheet.createRow(i + 1);
+                row.createCell(0).setCellValue(dto.getRequest_num());
+                row.createCell(1).setCellValue(dto.getApp_period());
+                row.createCell(2).setCellValue(dto.getCompany_name());
+                row.createCell(3).setCellValue(convertStatusToString(dto.getApprove_status()));
+                if (dto.getSupply_money() != null) row.createCell(4).setCellValue(dto.getSupply_money());
+            }
+            workbook.write(outputStream);
+        }
+    }
+
+
+    // 정산 신청
+    public void downloadMyAdjustListAsExcel(Long memberNum, OutputStream outputStream) throws IOException {
+        List<KcInfoDTO> list = kcRepository.findAllMyAdjustForExcel(memberNum);
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("My Adjust List");
+            Row header = sheet.createRow(0);
+            String[] headers = {"No.", "바우처 기간", "외식업체명", "상태", "정산 예정금액"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+
+            for (int i = 0; i < list.size(); i++) {
+                KcInfoDTO dto = list.get(i);
+                Row row = sheet.createRow(i + 1);
+                row.createCell(0).setCellValue(dto.getRequest_num());
+                row.createCell(1).setCellValue(dto.getApp_period());
+                row.createCell(2).setCellValue(dto.getCompany_name());
+                row.createCell(3).setCellValue(convertStatusToString(dto.getApprove_status()));
+                if (dto.getAdjust_money() != null) row.createCell(4).setCellValue(dto.getAdjust_money());
+            }
+            workbook.write(outputStream);
+        }
+    }
+
+    private String convertStatusToString(String status) {
+        if (status == null) return "알 수 없음";
+        return switch (status) {
+            case "Y" -> "승인";
+            case "N" -> "반려";
+            case "W" -> "검토";
+            case "E" -> "정산완료";
+            default -> status;
+        };
     }
 }

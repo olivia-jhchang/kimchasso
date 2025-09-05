@@ -27,6 +27,7 @@ public class KcInfoDTO {
     private int file_exists_supply;
     private String originalFilename;
     private String supplyOriginalFilename;
+    private String region;
 
     private String ceo_name;
     private Long complete_adjust;

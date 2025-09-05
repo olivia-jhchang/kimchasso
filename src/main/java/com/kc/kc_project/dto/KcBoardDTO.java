@@ -21,6 +21,7 @@ public class KcBoardDTO {
     private String status_updatedate;
     private String ceo_name;
     private String reject_reason;
+    private String region;
     private Long complete_adjust;
     private String deposit_date;
 

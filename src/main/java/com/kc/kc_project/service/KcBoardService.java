@@ -11,7 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.List;
 
 @Service
@@ -121,6 +123,7 @@ public class KcBoardService {
                 supply.setCompany_num(companyNum);
                 supply.setCeo_name(formatter.formatCellValue(row.getCell(2)).trim());
                 supply.setPhone_num(formatter.formatCellValue(row.getCell(3)).trim());
+                supply.setRegion(formatter.formatCellValue(row.getCell(4)).trim()); //e열 지역
                 supply.setApprove_YN("Y");
 
                 createNewSupply(supply);
@@ -133,5 +136,29 @@ public class KcBoardService {
     //관리자페이지에서 바우처 현황 업데이트할때 사용자 입금일자와 지원금액을 최종정산하는부분
     public void updateMemberCompletion(KcBoardDTO dto) {
         kcRepository.updateMemberCompletion(dto);
+    }
+
+    //공급업체 엑셀다운
+    public void downloadSuppliersAsExcel(PageRequestDTO pageRequestDTO, OutputStream outputStream) throws IOException {
+        List<KcBoardDTO> list = kcRepository.findAllSuppliersForExcel(pageRequestDTO);
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("Supplier List");
+            Row header = sheet.createRow(0);
+            String[] headers = {"No.", "공급업체명", "사업자등록번호", "대표 연락처", "지역", "상태", "가입날짜"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+
+            for (int i = 0; i < list.size(); i++) {
+                KcBoardDTO dto = list.get(i);
+                Row row = sheet.createRow(i + 1);
+                row.createCell(0).setCellValue(dto.getMember_num());
+                row.createCell(1).setCellValue(dto.getCompany_name());
+                row.createCell(2).setCellValue(dto.getCompany_num());
+                row.createCell(3).setCellValue(dto.getPhone_num());
+                row.createCell(4).setCellValue(dto.getRegion());
+                row.createCell(5).setCellValue(dto.getApprove_YN());
+                row.createCell(6).setCellValue(dto.getRegist_date());
+            }
+            workbook.write(outputStream);
+        }
     }
 }

@@ -107,6 +107,16 @@
             loadRequestList(currentMode, page);
         });
 
+        //엑셀다운
+        $content.off('click.requestExcelDownload').on('click.requestExcelDownload', '#excelDownloadBtn', function() {
+            const currentMode = $requestForm.find('input[name="option_request"]:checked').val();
+            const downloadUrl = (currentMode === "voucher")
+                ? "/request/download/voucher"
+                : "/request/download/adjust";
+
+            window.location.href = downloadUrl;
+        });
+
         initializeRequestPage(location.pathname + location.search);
     });
 </script>

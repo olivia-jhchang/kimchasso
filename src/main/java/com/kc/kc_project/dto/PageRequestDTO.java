@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -17,8 +19,8 @@ public class PageRequestDTO {
     private String searchType;
     private String keyword;
     private String approve_status;
+    private List<String> regions;
 
-    // 기존 생성자는 있어도 되고, 없어도 됩니다.
     public int getOffset() {
         return (page - 1) * size;
     }

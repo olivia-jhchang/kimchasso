@@ -5,6 +5,13 @@
         ~
         <input type="date" name="endDate" th:value="${pageRequestDTO.endDate}">
 
+        <div>
+            <label>지역:</label>
+            <label><input type="checkbox" name="regions" value="서울" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '서울')}"> 서울</label>
+            <label><input type="checkbox" name="regions" value="경기" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '경기')}"> 경기</label>
+            <label><input type="checkbox" name="regions" value="강원" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '강원')}"> 강원</label>
+        </div>
+
         <label>검색조건: </label>
         <select name="searchType" th:value="${pageRequestDTO.searchType}">
             <option value="">--전체--</option>
@@ -44,10 +51,15 @@
     </form>
 </div>
 
+<div style="margin: 10px 0; text-align: right;">
+    <button type="button" class="excel-download-btn" data-target-url="/admin/download/adjust">엑셀 다운로드</button>
+</div>
+
 <table>
     <thead>
     <tr>
         <th>NO.</th>
+        <th>지역</th>
         <th>바우처기간</th>
         <th>공급업체</th>
         <th>외식업체</th>
@@ -63,6 +75,7 @@
         th:data-id="${voucher.request_num}"
         class="row-click">
         <td th:text="${voucher.request_num}"></td>
+        <td th:text="${voucher.region}"></td>
         <td th:text="${voucher.app_period}"></td>
         <td>
             [[${voucher.company_name}]]<br>
@@ -111,3 +124,16 @@
         -webkit-appearance: radio !important;
     }
 </style>
+
+<script>
+    $(document).ready(function() {
+
+        $(document).off('click.adminExcelDownload').on('click.adminExcelDownload', '#admin-content .excel-download-btn', function() {
+            const targetUrl = $(this).data('target-url');
+            const searchParams = $('#admin-content #searchForm').serialize(); // 현재 검색 조건 가져오기
+
+            // 다운로드 실행
+            window.location.href = targetUrl + '?' + searchParams;
+        });
+    });
+</script>

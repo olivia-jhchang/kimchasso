@@ -6,6 +6,7 @@ import com.kc.kc_project.dto.VoucherStatusDTO;
 import com.kc.kc_project.service.KcBoardService;
 import com.kc.kc_project.service.VoucherStatusService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import com.kc.kc_project.dto.KcInfoDTO;
 import com.kc.kc_project.service.KcRequestService;
@@ -17,6 +18,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -369,4 +373,36 @@ public class AdminController {
         }
     }
 
+    //엑셀로 다운받아오는 메소드
+    @GetMapping("/admin/download/status")
+    public void downloadStatusExcel(@ModelAttribute PageRequestDTO pageRequestDTO, HttpServletResponse response) throws IOException {
+        setExcelResponseHeaders(response, "ADM_Voucher_Status_List");
+        kcRequestService.downloadAdjustListForStatusPageAsExcel(pageRequestDTO, response.getOutputStream());
+    }
+
+    @GetMapping("/admin/download/voucher")
+    public void downloadVoucherExcel(@ModelAttribute PageRequestDTO pageRequestDTO, HttpServletResponse response) throws IOException {
+        setExcelResponseHeaders(response, "ADM_Voucher_Request_List");
+        kcRequestService.downloadVoucherListAsExcel(pageRequestDTO, response.getOutputStream());
+    }
+
+    @GetMapping("/admin/download/adjust")
+    public void downloadAdjustExcel(@ModelAttribute PageRequestDTO pageRequestDTO, HttpServletResponse response) throws IOException {
+        setExcelResponseHeaders(response, "ADM_Adjust_Request_List");
+        kcRequestService.downloadAdjustListAsExcel(pageRequestDTO, response.getOutputStream());
+    }
+
+    @GetMapping("/admin/download/supply")
+    public void downloadSupplyExcel(@ModelAttribute PageRequestDTO pageRequestDTO, HttpServletResponse response) throws IOException {
+        setExcelResponseHeaders(response, "ADM_Supply_List");
+        kcBoardService.downloadSuppliersAsExcel(pageRequestDTO, response.getOutputStream());
+    }
+
+    private void setExcelResponseHeaders(HttpServletResponse response, String baseFileName) {
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMdd_HHmmss");
+        String timestamp = dateFormat.format(new Date());
+        String fileName = baseFileName + "_" + timestamp + ".xlsx";
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+    }
 }

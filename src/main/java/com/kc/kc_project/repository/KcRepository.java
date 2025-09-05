@@ -359,4 +359,24 @@ public class KcRepository {
     public void insertAdjustFromExcel(KcInfoDTO dto) {
         sql.insert("KcVoucher.insertAdjustFromExcel", dto);
     }
+
+    //엑셀 다운
+    public List<KcInfoDTO> findAllAdjustForStatusPageForExcel(PageRequestDTO dto) {
+        return sql.selectList("KcVoucher.findAdjustListForStatusPageForExcel", dto);
+    }
+    public List<KcInfoDTO> findAllVoucherForExcel(PageRequestDTO dto) {
+        return sql.selectList("KcVoucher.searchVoucherListForExcel", dto);
+    }
+    public List<KcInfoDTO> findAllAdjustForExcel(PageRequestDTO dto) {
+        return sql.selectList("KcVoucher.searchAdjustListForExcel", dto);
+    }
+    public List<KcBoardDTO> findAllSuppliersForExcel(PageRequestDTO dto) {
+        return sql.selectList("KcBoard.searchSuppliersForExcel", dto);
+    }
+    public List<KcInfoDTO> findAllMyVoucherForExcel(Long memberNum) {
+        return sql.selectList("KcVoucher.findAllMyVoucherForExcel", memberNum);
+    }
+    public List<KcInfoDTO> findAllMyAdjustForExcel(Long memberNum) {
+        return sql.selectList("KcVoucher.findAllMyAdjustForExcel", memberNum);
+    }
 }

@@ -14,6 +14,14 @@
         <legend>담당자 정보 (수정 불가)</legend>
         <p>담당자 연락처: <span th:text="${supply.manager_phone ?: '-'}"></span></p>
         <p>이메일: <span th:text="${supply.email ?: '-'}"></span></p>
+        <p>지역:
+            <select name="region" required>
+                <option value="">-- 지역 선택 --</option>
+                <option value="서울" th:selected="${supply.region == '서울'}">서울</option>
+                <option value="경기" th:selected="${supply.region == '경기'}">경기</option>
+                <option value="강원" th:selected="${supply.region == '강원'}">강원</option>
+            </select>
+        </p>
     </fieldset>
 
     <h3>상태 정보</h3>

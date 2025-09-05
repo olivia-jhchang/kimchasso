@@ -76,6 +76,7 @@
             kmt.phone_promo,
             kmt.email_promo,
 
+            km.region,
             km.member_num,
             km.company_name,
             km.company_num,
@@ -127,6 +128,7 @@
         company_num,
         phone_num,
         approve_YN,
+        region,
         DATE_FORMAT(status_updatedate, "%Y-%m-%d") as status_updatedate,
         DATE_FORMAT(regist_date, "%Y-%m-%d") as regist_date
         FROM
@@ -169,6 +171,7 @@
         ceo_name = #{ceo_name},
         phone_num = #{phone_num},
         approve_YN = #{approve_YN},
+        region = #{region},
         reject_reason = #{reject_reason, jdbcType=VARCHAR},
         status_updatedate = NOW()
         WHERE
@@ -177,9 +180,9 @@
 
     <insert id="createNewSupply" parameterType="com.kc.kc_project.dto.KcBoardDTO">
         INSERT INTO kc_member
-        (company_name, company_num, ceo_name, phone_num, approve_YN, regist_date, status_updatedate)
+        (company_name, company_num, ceo_name, phone_num, approve_YN, region, regist_date, status_updatedate)
         VALUES
-            (#{company_name}, #{company_num}, #{ceo_name, jdbcType=VARCHAR}, #{phone_num}, #{approve_YN}, NOW(), NOW())
+            (#{company_name}, #{company_num}, #{ceo_name, jdbcType=VARCHAR}, #{phone_num}, #{approve_YN}, #{region}, NOW(), NOW())
     </insert>
 
     <update id="updateMemberCompletion" parameterType="com.kc.kc_project.dto.KcBoardDTO">
@@ -211,4 +214,19 @@
     <update id="updateCeoName" parameterType="map">
         UPDATE kc_member SET ceo_name = #{ceo_name} WHERE company_num = #{company_num}
     </update>
+
+    <select id="searchSuppliersForExcel" parameterType="com.kc.kc_project.dto.PageRequestDTO" resultType="com.kc.kc_project.dto.KcBoardDTO">
+        SELECT
+        member_num, company_name, company_num, phone_num, approve_YN, region,
+        DATE_FORMAT(status_updatedate, "%Y-%m-%d") as status_updatedate,
+        DATE_FORMAT(regist_date, "%Y-%m-%d") as regist_date
+        FROM
+        kc_member
+        <where>
+            <if test="approve_status != null and approve_status != ''">
+                AND approve_YN = #{approve_status}
+            </if>
+        </where>
+        ORDER BY member_num DESC
+    </select>
 </mapper>

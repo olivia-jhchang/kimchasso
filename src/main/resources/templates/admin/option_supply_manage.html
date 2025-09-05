@@ -24,10 +24,15 @@
     <button type="button" id="newSupplyBtn" style="margin-bottom: 10px;">신규등록</button>
 </div>
 
+<div style="margin: 10px 0; text-align: right;">
+    <button type="button" class="excel-download-btn" id="supplyExcelBtn" data-target-url="/admin/download/supply">엑셀 다운로드</button>
+</div>
+
 <table>
     <thead>
     <tr>
         <th>No.</th>
+        <th>지역</th>
         <th>공급업체명</th>
         <th>사업자등록번호</th>
         <th>대표 연락처</th>
@@ -41,6 +46,7 @@
     </tr>
     <tr th:each="supply : ${supplyList}" th:data-id="${supply.member_num}" class="row-click">
         <td th:text="${supply.member_num}"></td>
+        <td th:text="${supply.region}"></td>
         <td th:text="${supply.company_name}"></td>
         <td th:text="${supply.company_num}"></td>
         <td th:text="${supply.phone_num}"></td>
@@ -69,3 +75,13 @@
     .radio-choice { display: flex; align-items: center; gap: 3px; }
     input[type="radio"] { display: inline-block !important; appearance: auto !important; -webkit-appearance: radio !important; }
 </style>
+<script>
+    $(document).ready(function() {
+        $(document).off('click.adminExcelDownload').on('click.adminExcelDownload', '#admin-content .excel-download-btn', function() {
+            const targetUrl = $(this).data('target-url');
+            const searchParams = $('#admin-content #searchForm').serialize(); // 현재 검색 조건 가져오기
+
+            window.location.href = targetUrl + '?' + searchParams;
+        });
+    });
+</script>
