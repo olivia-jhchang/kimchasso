@@ -54,22 +54,26 @@
 
 <script>
     function closePopup() {
-        document.getElementById("mypage-popup-bg").remove();
+        const bg = document.getElementById("mypage-popup-bg");
+        if (bg) {
+            bg.remove();
+        }
     }
+
+    document.getElementById("btn-go-inquiry").addEventListener("click", function(e) {
+        e.preventDefault();
+        $("#content").load("/customer", function() {
+            $('input[name="customer_option"][value="inquiry"]').prop('checked', true).trigger('change');
+
+            closePopup();
+        });
+    });
 
     // 팝업 배경 클릭 시 닫기
     document.addEventListener("click", function(e) {
         const bg = document.getElementById("mypage-popup-bg");
         if (e.target === bg) {
-            bg.remove();
+            closePopup();
         }
-    });
-
-    document.getElementById("btn-go-inquiry").addEventListener("click", function(e) {
-        e.preventDefault();
-        closePopup();
-        $("#content").load("/customer", function() {
-            $('input[name="customer_option"][value="inquiry"]').prop('checked', true).trigger('change');
-        });
     });
 </script>

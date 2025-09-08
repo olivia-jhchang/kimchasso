@@ -9,8 +9,8 @@ public class LoginConfiguration implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry){
         registry.addInterceptor(new KcLoginInterceptoer())
-                .addPathPatterns("/save/**", "/list/**", "/request/**", "/mypage/**")
-                .excludePathPatterns("/login/**", "/css/**", "/js/**", "/images/**", "/common/**", "/common/**", "/customer/**", "/");
+                .addPathPatterns("/save/**", "/list/**", "/request/**", "/mypage/**", "/customer/**")
+                .excludePathPatterns("/login/**", "/css/**", "/js/**", "/images/**", "/common/**", "/common/**", "/customer", "/customer/inquiry", "/customer/inquiry/send", "/");
 
         registry.addInterceptor(new AdminInterceptor())
                 .addPathPatterns("/admin/**");

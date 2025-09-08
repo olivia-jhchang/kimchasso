@@ -433,6 +433,7 @@ public class CustomerController {
 
         try {
             emailService.sendInquiryEmail(author, fromEmail, title, content, files);
+            emailService.sendInquiryConfirmationToUser(author, fromEmail, title, content);
             return ResponseEntity.ok("문의 내용이 성공적으로 전송되었습니다.");
         } catch (Exception e) {
             log.error("Failed to send inquiry email", e);

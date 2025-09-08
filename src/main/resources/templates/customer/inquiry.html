@@ -1,6 +1,6 @@
 <h3>1:1 문의</h3>
 <p>문의 내용과 첨부파일을 남겨주시면 담당자가 확인 후 신속하게 답변해 드리겠습니다.</p>
-
+<div class="inquiry-container" th:fragment="content">
 <form id="inquiryForm" enctype="multipart/form-data">
     <fieldset style="border:1px solid #ddd; padding:15px;">
         <p>작성자: <input type="text" name="author" required></p>
@@ -22,7 +22,7 @@
         <button type="submit">문의 등록</button>
     </div>
 </form>
-
+</div>
 <script>
     $(function() {
     const $emailInput = $('input[name="fromEmail"]');
