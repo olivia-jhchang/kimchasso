@@ -8,15 +8,6 @@ $(function() {
             e.preventDefault();
             let page = $(this).data("page");
 
-            if (page === "logout") {
-                if (page === "logout") {
-                    location.reload()
-                    return;
-                }
-                location.reload()
-                return;
-            }
-
             if (page === "mypage") {
                 const memberNum = $("#mypage").data("member-num");
                 page = page + "/" + memberNum;
@@ -84,7 +75,7 @@ $(document).on("click", "#logout", function(e){
             type: "GET",
             success: function(res) {
                 if (res.code === 200) {
-                    location.replace("/");
+                    location.href='/';
                 }
             },
             error: function(xhr) {
@@ -180,3 +171,11 @@ $(document).on("click", "#btnRegisterFinal", function() {
         });
     });
 });
+
+/*입력된 숫자에 콤마*/
+function formatNumberWithCommas(value) {
+    // 1. 입력된 값에서 숫자 이외의 모든 문자(콤마 포함)를 제거
+    const number = String(value).replace(/[^0-9]/g, '');
+    // 2. 숫자에 콤마를 추가하여 반환
+    return number.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}

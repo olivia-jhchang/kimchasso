@@ -5,6 +5,20 @@
     <title>신청</title>
 </head>
 <body>
+
+<div id="voucher-status-summary" style="padding: 20px; border: 1px solid #ddd; margin-bottom: 20px;">
+    <div class="status-selector">
+        <label for="period-select-user">기간 선택:</label>
+        <select id="period-select-user"></select>
+    </div>
+    <div class="status-display">
+        <p><strong>총 바우처 금액:</strong> <span id="display-total-voucher">0</span> 원</p>
+        <p><strong>신청 바우처 금액:</strong> <span id="display-applied-voucher">0</span> 원</p>
+        <p><strong>잔여 바우처 금액:</strong> <span id="display-remaining-voucher">0</span> 원</p>
+        <p><strong>정산 완료 금액:</strong> <span id="display-completed-amount-user">0</span> 원</p>
+    </div>
+</div>
+
 <form>
     <div class="choice-wrap">
         <label>
@@ -24,6 +38,46 @@
     $(document).ready(function() {
         let currentMode = "voucher";
         const $requestForm = $('form');
+
+        function populatePeriodSelect() {
+            const $select = $('#period-select-user');
+            $select.empty();
+            const currentYear = new Date().getFullYear();
+            const currentMonth = new Date().getMonth() + 1;
+            const currentQuarter = (currentMonth <= 6) ? 1 : 2; // 2분기 기준
+
+            for (let y = currentYear + 2; y >= currentYear - 2; y--) {
+                for (let q = 2; q >= 1; q--) { // 2분기 기준
+                    const periodValue = `${y}/${q}`;
+                    const periodText = `${y}년 ${(q === 1) ? '상반기' : '하반기'}`;
+                    const option = `<option value="${periodValue}">${periodText}</option>`;
+                    $select.append(option);
+                }
+            }
+            $select.val(`${currentYear}/${currentQuarter}`);
+        }
+
+        function loadVoucherStatus(period) {
+            $.ajax({
+                url: `/request/status?period=${period}`,
+                type: 'GET',
+                success: function(data) {
+                    const format = (num) => (num || 0).toLocaleString();
+                    $('#display-total-voucher').text(format(data.individual_limit));
+                    $('#display-applied-voucher').text(format(data.applied_voucher_amount));
+                    $('#display-remaining-voucher').text(format(data.remaining_voucher_amount));
+                    $('#display-completed-amount-user').text(format(data.completed_amount));
+                },
+                error: function() {
+                    $('#display-total-voucher, #display-applied-voucher, #display-remaining-voucher, #display-completed-amount-user').text('정보 없음');
+                }
+            });
+        }
+
+        $('#period-select-user').change(function() {
+            loadVoucherStatus($(this).val());
+        });
+
 
         function loadRequestList(mode, page = 1) {
             const listUrl = (mode === "voucher")
@@ -117,6 +171,8 @@
             window.location.href = downloadUrl;
         });
 
+        populatePeriodSelect();
+        loadVoucherStatus($('#period-select-user').val());
         initializeRequestPage(location.pathname + location.search);
     });
 </script>

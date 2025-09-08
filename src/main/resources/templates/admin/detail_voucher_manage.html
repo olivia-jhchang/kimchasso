@@ -15,23 +15,36 @@
         </span>
     </div>
 
- <p style="margin-top: 20px;"><b>승인 여부</b></p>
- <div class="choice-wrap">
-     <label>
-         <input type="radio" name="approve_status" value="Y"> 승인
-     </label>
-     <label>
-         <input type="radio" name="approve_status" value="N"> 반려
-     </label>
- </div>
+    <p style="margin-top: 20px;"><b>승인 여부</b></p>
+    <div class="choice-wrap">
+        <label>
+            <input type="radio" name="approve_status" value="Y"> 승인
+        </label>
+        <label>
+            <input type="radio" name="approve_status" value="N"> 반려
+        </label>
+    </div>
 
- <div>
-     <input type="text" id="reasonOrMoney" name="reasonOrMoney" placeholder="승인 또는 반려를 선택하세요"
-            style="width: 300px; padding: 8px;" disabled>
- </div>
+    <div>
+        <p><strong>반려 사유:</strong>
+            <input type="text" id="reject_reason" name="reject_reason" placeholder="반려 시 사유 입력" style="width: 300px; padding: 8px;" disabled>
+        </p>
+    </div>
 
- <div style="margin-top: 20px;">
-     <button type="submit" id="saveBtn">저장</button>
-     <button type="button" id="backBtn">목록으로</button>
- </div>
- </form>
+    <div style="margin-top: 20px;">
+        <button type="button" id="backBtn">목록으로</button>
+        <button type="submit" id="saveBtn">저장</button>
+    </div>
+</form>
+
+<script>
+    $(document).ready(function() {
+        $('input[name="approve_status"]').change(function() {
+            const isApproved = $(this).val() === 'Y';
+            $('#reject_reason').prop('disabled', isApproved);
+            if(isApproved) {
+                $('#reject_reason').val('');
+            }
+        });
+    });
+</script>

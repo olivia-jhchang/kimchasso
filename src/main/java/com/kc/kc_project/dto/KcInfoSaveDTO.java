@@ -1,4 +1,3 @@
-
 package com.kc.kc_project.dto;
 
 import lombok.Getter;
@@ -16,4 +15,5 @@ public class KcInfoSaveDTO {
     private String app_period;
     private String originalFilename;
     private String supplyOriginalFilename;
+    private Long adjust_money; // 정산 희망 금액
 }

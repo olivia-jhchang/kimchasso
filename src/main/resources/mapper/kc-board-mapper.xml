@@ -134,8 +134,30 @@
         FROM
         kc_member
         <where>
-            <if test="approve_status != null and approve_status != ''">
-                AND approve_YN = #{approve_status}
+            <if test="approve_status != null and !approve_status.isEmpty() and approve_status[0] != ''">
+                AND approve_YN IN
+                <foreach item="status" collection="approve_status" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="regions != null and !regions.isEmpty()">
+                AND region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
+            </if>
+            <if test="keyword != null and keyword != '' and searchType != null">
+                <choose>
+                    <when test="searchType == 'company_name'">
+                        AND company_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'company_num'">
+                        AND company_num LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'phone_num'">
+                        AND phone_num LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                </choose>
             </if>
         </where>
         ORDER BY
@@ -149,10 +171,33 @@
         FROM
         kc_member
         <where>
-            <if test="approve_status != null and approve_status != ''">
-                AND approve_YN = #{approve_status}
+            <if test="approve_status != null and !approve_status.isEmpty() and approve_status[0] != ''">
+                AND approve_YN IN
+                <foreach item="status" collection="approve_status" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
+            </if>
+            <if test="regions != null and !regions.isEmpty()">
+                AND region IN
+                <foreach item="region" collection="regions" open="(" separator="," close=")">
+                    #{region}
+                </foreach>
+            </if>
+            <if test="keyword != null and keyword != '' and searchType != null">
+                <choose>
+                    <when test="searchType == 'company_name'">
+                        AND company_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'company_num'">
+                        AND company_num LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'phone_num'">
+                        AND phone_num LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                </choose>
             </if>
         </where>
+
     </select>
 
     <select id="findTempRegistDateByCompanyNum" parameterType="String" resultType="String">
@@ -207,6 +252,12 @@
             member_num = #{memberNum}
     </update>
 
+    <update id="updateMemberTempTotalAmount" parameterType="map">
+        UPDATE kc_member_temp
+        SET complete_adjust = #{totalAmount}
+        WHERE member_num = #{memberNum}
+    </update>
+
     <select id="findMemberNumByCompanyNum" parameterType="String" resultType="long">
         SELECT member_num FROM kc_member_temp WHERE company_num = #{companyNum}
     </select>
@@ -223,10 +274,18 @@
         FROM
         kc_member
         <where>
-            <if test="approve_status != null and approve_status != ''">
-                AND approve_YN = #{approve_status}
+            <if test="approve_status != null and !approve_status.isEmpty() and approve_status[0] != ''">
+                AND approve_YN IN
+                <foreach item="status" collection="approve_status" open="(" separator="," close=")">
+                    #{status}
+                </foreach>
             </if>
         </where>
         ORDER BY member_num DESC
     </select>
+
+    <select id="findAllRegions" resultType="String">
+        SELECT DISTINCT region FROM kc_member WHERE region IS NOT NULL AND region != '' ORDER BY region
+    </select>
+
 </mapper>

@@ -1,53 +1,41 @@
 <div>
-    <form id="searchForm">
-        <label>기간: </label>
-        <input type="date" name="startDate" th:value="${pageRequestDTO.startDate}">
-        ~
-        <input type="date" name="endDate" th:value="${pageRequestDTO.endDate}">
-
+    <form id="searchForm" style="margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
+        <div>
+            <label>기간:</label>
+            <select name="app_period" class="select2-basic" style="width: 150px;">
+                <option value="">전체</option>
+            </select>
+        </div>
         <div>
             <label>지역:</label>
-            <label><input type="checkbox" name="regions" value="서울" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '서울')}"> 서울</label>
-            <label><input type="checkbox" name="regions" value="경기" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '경기')}"> 경기</label>
-            <label><input type="checkbox" name="regions" value="강원" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '강원')}"> 강원</label>
+            <select name="regions" class="select2-multiple" multiple="multiple" style="width: 200px;">
+                <option th:each="region : ${regionOptions}" th:value="${region}" th:text="${region}"
+                        th:selected="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, region)}"></option>
+            </select>
+        </div>
+        <div>
+            <label>공급업체:</label>
+            <select name="company_name" class="select2-searchable" style="width: 200px;">
+                <option value="">전체</option>
+                <option th:each="supplier : ${supplierOptions}" th:value="${supplier}" th:text="${supplier}"
+                        th:selected="${pageRequestDTO.company_name == supplier}"></option>
+            </select>
+        </div>
+        <div>
+            <label>외식업체:</label>
+            <select name="restauran_names" class="select2-multiple-searchable" multiple="multiple" style="width: 200px;">
+                <option th:each="restaurant : ${restaurantOptions}" th:value="${restaurant}" th:text="${restaurant}"
+                        th:selected="${pageRequestDTO.restauran_names != null and #lists.contains(pageRequestDTO.restauran_names, restaurant)}"></option>
+            </select>
+        </div>
+        <div class="checkbox-group">
+            <label>상태:</label>
+            <label><input type="checkbox" name="approve_status" value="W" th:checked="${pageRequestDTO.approve_status != null and #lists.contains(pageRequestDTO.approve_status, 'W')}"> 검토</label>
+            <label><input type="checkbox" name="approve_status" value="Y" th:checked="${pageRequestDTO.approve_status != null and #lists.contains(pageRequestDTO.approve_status, 'Y')}"> 승인</label>
+            <label><input type="checkbox" name="approve_status" value="N" th:checked="${pageRequestDTO.approve_status != null and #lists.contains(pageRequestDTO.approve_status, 'N')}"> 반려</label>
         </div>
 
-        <label>검색조건: </label>
-        <select name="searchType" th:value="${pageRequestDTO.searchType}">
-            <option value="">--전체--</option>
-            <option value="supplyName">공급업체</option>
-            <option value="restaurantName">외식업체</option>
-        </select>
-
-        <label>검색어: </label>
-        <input type="text" name="keyword" th:value="${pageRequestDTO.keyword}">
-
-        <label>상태: </label>
-        <div class="radio-group">
-            <label class="radio-choice">
-                <input type="radio" name="approve_status" value=""
-                       th:checked="${pageRequestDTO.approve_status == null
-                             or pageRequestDTO.approve_status == ''}">
-                <span>전체</span>
-            </label>
-            <label class="radio-choice">
-                <input type="radio" name="approve_status" value="W"
-                       th:checked="${pageRequestDTO.approve_status == 'W'}">
-                <span>대기</span>
-            </label>
-            <label class="radio-choice">
-                <input type="radio" name="approve_status" value="Y"
-                       th:checked="${pageRequestDTO.approve_status == 'Y'}">
-                <span>승인</span>
-            </label>
-            <label class="radio-choice">
-                <input type="radio" name="approve_status" value="N"
-                       th:checked="${pageRequestDTO.approve_status == 'N'}">
-                <span>반려</span>
-            </label>
-        </div>
-
-        <button type="submit">검색</button>
+        <button type="submit">조회</button>
     </form>
 </div>
 
@@ -95,17 +83,14 @@
 
 <!-- 페이징: 검색 파라미터 유지 (searchType 포함) -->
 <div class="pagination">
-  <span th:each="p : ${pageNumbers}">
-    <a th:href="@{/admin/option/2(page=${p},
-                                  size=${pageRequestDTO.size},
-                                  startDate=${pageRequestDTO.startDate},
-                                  endDate=${pageRequestDTO.endDate},
-                                  searchType=${pageRequestDTO.searchType},
-                                  keyword=${pageRequestDTO.keyword},
-                                  approve_status=${pageRequestDTO.approve_status})}">
-      [<span th:text="${p}"></span>]
-    </a>
-  </span>
+    <a th:if="${startPage > 1}"
+       th:href="@{/admin/option/2(page=${startPage - 1}, size=${pageRequestDTO.size}, app_period=${pageRequestDTO.app_period}, regions=${pageRequestDTO.regions}, company_name=${pageRequestDTO.company_name}, restauran_names=${pageRequestDTO.restauran_names}, approve_status=${pageRequestDTO.approve_status})}">이전</a>
+    <span th:each="p : ${pageNumbers}">
+        <a th:href="@{/admin/option/2(page=${p}, size=${pageRequestDTO.size}, app_period=${pageRequestDTO.app_period}, regions=${pageRequestDTO.regions}, company_name=${pageRequestDTO.company_name}, restauran_names=${pageRequestDTO.restauran_names}, approve_status=${pageRequestDTO.approve_status})}"
+           th:text="${p}" th:classappend="${p == pageRequestDTO.page} ? 'active' : ''"></a>
+    </span>
+    <a th:if="${endPage < totalPages}"
+       th:href="@{/admin/option/2(page=${endPage + 1}, size=${pageRequestDTO.size}, app_period=${pageRequestDTO.app_period}, regions=${pageRequestDTO.regions}, company_name=${pageRequestDTO.company_name}, restauran_names=${pageRequestDTO.restauran_names}, approve_status=${pageRequestDTO.approve_status})}">다음</a>
 </div>
 <style>
     .radio-group {
@@ -132,5 +117,20 @@
 
             window.location.href = targetUrl + '?' + searchParams;
         });
+
+        // Select2
+        $('.select2-basic').select2();
+        $('.select2-multiple').select2({ placeholder: "지역 선택", allowClear: true });
+        $('.select2-searchable').select2({ placeholder: "공급업체 검색/선택", allowClear: true });
+        $('.select2-multiple-searchable').select2({ placeholder: "외식업체 검색/선택", allowClear: true });
+
+        // 기간 선택 옵션 동적 생성
+        const $periodSelect = $('select[name="app_period"]');
+        const currentYear = new Date().getFullYear();
+        for (let y = currentYear + 1; y >= currentYear - 3; y--) {
+            $periodSelect.append(new Option(`${y}년 하반기`, `${y}/2`));
+            $periodSelect.append(new Option(`${y}년 상반기`, `${y}/1`));
+        }
+        $periodSelect.val(/*[[${pageRequestDTO.app_period}]]*/ '');
     });
 </script>

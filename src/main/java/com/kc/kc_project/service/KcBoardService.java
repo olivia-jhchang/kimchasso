@@ -7,18 +7,21 @@ import com.kc.kc_project.repository.KcRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class KcBoardService {
+    Logger log = LoggerFactory.getLogger(KcBoardService.class);
     private final KcRepository kcRepository;
 
     public void save(KcBoardDTO kcBoardDTO){
@@ -92,44 +95,111 @@ public class KcBoardService {
         kcRepository.updateSupply(kcBoardDTO);
     }
 
+    @Transactional
+    public int registerSuppliersFromExcel(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("파일이 비어있습니다.");
+        }
+
+        String originalFilename = file.getOriginalFilename();
+        List<KcBoardDTO> suppliers;
+
+        try {
+            if (originalFilename != null && originalFilename.toLowerCase().endsWith(".xlsx")) {
+                log.info("XLSX 파일 파싱을 시작합니다: {}", originalFilename);
+                suppliers = parseExcelFile(file);
+            } else {
+                log.info("CSV 또는 형식이 다른 파일 파싱을 시작합니다: {}", originalFilename);
+                suppliers = parseCsvFile(file);
+            }
+
+            if (suppliers.isEmpty()) {
+                log.warn("파일에서 유효한 데이터를 찾을 수 없습니다.");
+                return 0;
+            }
+
+            for (KcBoardDTO supplier : suppliers) {
+                kcRepository.createNewSupply(supplier);
+            }
+
+            log.info("{}개의 공급업체가 성공적으로 DB에 등록되었습니다.", suppliers.size());
+            return suppliers.size();
+
+        } catch (Exception e) {
+            log.error("파일 처리 중 심각한 오류 발생: {}", e.getMessage(), e);
+            throw new RuntimeException("파일 처리 중 오류가 발생했습니다: " + e.getMessage(), e);
+        }
+    }
+
     public void createNewSupply(KcBoardDTO dto) {
-        // 기본 상태를 '등록(Y)'으로 설정
         dto.setApprove_YN("Y");
         kcRepository.createNewSupply(dto);
     }
 
-    @Transactional
-    public int registerSuppliersFromExcel(MultipartFile file) throws Exception {
-        InputStream inputStream = file.getInputStream();
-        DataFormatter formatter = new DataFormatter();
-
-        try (Workbook workbook = WorkbookFactory.create(inputStream)) {
+    private List<KcBoardDTO> parseExcelFile(MultipartFile file) throws Exception {
+        List<KcBoardDTO> list = new ArrayList<>();
+        try (Workbook workbook = new XSSFWorkbook(file.getInputStream())) {
             Sheet sheet = workbook.getSheetAt(0);
-            int registeredCount = 0;
-
-            for (int i = 0; i <= sheet.getLastRowNum(); i++) {
+            for (int i = 0; i <= sheet.getLastRowNum(); i++) { // 헤더(첫 줄)는 건너뛰기 위해 i=1부터 시작
                 Row row = sheet.getRow(i);
                 if (row == null) continue;
 
-                String companyName = formatter.formatCellValue(row.getCell(0)).trim();
-                String companyNum = formatter.formatCellValue(row.getCell(1)).trim();
+                String companyName = getStringCellValue(row.getCell(0));
+                String companyNum = getStringCellValue(row.getCell(1));
 
-                if (companyName.isEmpty() || companyNum.isEmpty()) {
-                    continue;
-                }
+                // 필수 값이 없으면 해당 행은 건너뜀
+                if (companyName.isEmpty() || companyNum.isEmpty()) continue;
 
-                KcBoardDTO supply = new KcBoardDTO();
-                supply.setCompany_name(companyName);
-                supply.setCompany_num(companyNum);
-                supply.setCeo_name(formatter.formatCellValue(row.getCell(2)).trim());
-                supply.setPhone_num(formatter.formatCellValue(row.getCell(3)).trim());
-                supply.setRegion(formatter.formatCellValue(row.getCell(4)).trim()); //e열 지역
-                supply.setApprove_YN("Y");
-
-                createNewSupply(supply);
-                registeredCount++;
+                KcBoardDTO dto = new KcBoardDTO();
+                dto.setCompany_name(companyName);
+                dto.setCompany_num(companyNum);
+                dto.setCeo_name(getStringCellValue(row.getCell(2)));
+                dto.setPhone_num(getStringCellValue(row.getCell(3)));
+                dto.setRegion(getStringCellValue(row.getCell(4)));
+                list.add(dto);
             }
-            return registeredCount;
+        }
+        return list;
+    }
+
+    private List<KcBoardDTO> parseCsvFile(MultipartFile file) throws Exception {
+        List<KcBoardDTO> list = new ArrayList<>();
+        // CSV 파일은 UTF-8 형식이라고 가정 (만약 EUC-KR 이면 StandardCharsets.UTF_8 -> "EUC-KR" 로 변경)
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            int lineNum = 0;
+            while ((line = reader.readLine()) != null) {
+                lineNum++;
+                if (lineNum == 1) continue; // 헤더(첫 줄) 건너뛰기
+
+                String[] columns = line.split(",");
+                if (columns.length < 2) continue; // 최소 2개 열이 없으면 건너뜀
+
+                String companyName = columns[0].trim();
+                String companyNum = columns[1].trim();
+
+                // 필수 값이 없으면 해당 행은 건너뜀
+                if (companyName.isEmpty() || companyNum.isEmpty()) continue;
+
+                KcBoardDTO dto = new KcBoardDTO();
+                dto.setCompany_name(companyName);
+                dto.setCompany_num(companyNum);
+                if (columns.length > 2) dto.setCeo_name(columns[2].trim());
+                if (columns.length > 3) dto.setPhone_num(columns[3].trim());
+                if (columns.length > 4) dto.setRegion(columns[4].trim());
+                list.add(dto);
+            }
+        }
+        return list;
+    }
+
+    // 셀 값을 안전하게 문자열로 변환하는 헬퍼 메소드
+    private String getStringCellValue(Cell cell) {
+        if (cell == null) return "";
+        switch (cell.getCellType()) {
+            case STRING: return cell.getStringCellValue().trim();
+            case NUMERIC: return String.valueOf((long) cell.getNumericCellValue()).trim();
+            default: return "";
         }
     }
 
@@ -159,6 +229,11 @@ public class KcBoardService {
                 row.createCell(6).setCellValue(dto.getRegist_date());
             }
             workbook.write(outputStream);
+            outputStream.flush();
         }
+    }
+
+    public List<String> getAllRegions() {
+        return kcRepository.findAllRegions();
     }
 }

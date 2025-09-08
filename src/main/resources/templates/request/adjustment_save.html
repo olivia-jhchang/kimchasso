@@ -9,17 +9,22 @@
 
         <select id="yearSelectAdjust" name="year"></select> 년
         <select id="quarterSelectAdjust" name="quarter">
-            <option value="1">1분기</option>
-            <option value="2">2분기</option>
-            <option value="3">3분기</option>
-            <option value="4">4분기</option>
+            <option value="1">상반기</option>
+            <option value="2">하반기</option>
         </select> <br>
 
         <p>업체명</p>
-        <input type="text" id="company_name_adjust" name="company_name" maxlength="100"> <br>
+        <select id="restaurant_select" name="company_name" required>
+            <option value="">-- 기간을 먼저 선택해주세요 --</option>
+        </select><br>
 
         <p>사업자등록번호</p>
-        <input type="text" id="company_num_adjust" name="company_num" maxlength="13" placeholder="숫자만 입력"> <br>
+        <input type="text" id="company_num_adjust" name="company_num" readonly placeholder="업체명을 선택하면 자동 입력됩니다."> <br>
+
+        <p>정산 희망 금액</p>
+        <input type="number" id="adjust_money" name="adjust_money" placeholder="숫자만 입력"> 원<br>
+        <small id="remaining-voucher-info" style="color: blue;"></small>
+
 
         <p>증명서류</p>
         <p>정산 신청 관련 증빙자료를 zip 파일로 등록해주세요. <br>
@@ -54,66 +59,137 @@
     </style>
     <script>
         $(function(){
+            let remainingAmount = 0; // 잔여 금액 저장 변수
+
+            // 연도 선택 로직 시작
             const yearSelect = document.getElementById("yearSelectAdjust");
             const currentYear = new Date().getFullYear();
 
-            for (let i = 0; i < 5; i++) {
+            const quarterSelect = document.getElementById("quarterSelectAdjust");
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth() + 1;
+
+            for (let i = 0; i < 4; i++) {
                 const year = currentYear + i;
                 const option = document.createElement("option");
                 option.value = year;
                 option.textContent = year;
                 yearSelect.appendChild(option);
             }
+
+            // 현재 연도를 기본 선택 값으로 설정합니다.
             yearSelect.value = currentYear;
 
-            const $requiredFields = $(
-                '#company_name_adjust, ' +
-                '#company_num_adjust, ' +
-                '#support_docs_adjust, ' +
-                '#supply_docs_adjust'
-            );
+            const currentQuarter = (currentMonth <= 6) ? '1' : '2';
+            quarterSelect.value = currentQuarter;
+
+            function fetchRemainingAmount() {
+                const period = `${$('#yearSelectAdjust').val()}/${$('#quarterSelectAdjust').val()}`;
+                $.ajax({
+                    url: `/request/status?period=${period}`,
+                    type: 'GET',
+                    success: function(data) {
+                        if (data) {
+                            const format = (num) => (num || 0).toLocaleString();
+                            const totalRemaining = (data.individual_limit || 0) - (data.completed_amount || 0);
+                            availableAmount = data.remaining_voucher_amount || 0;
+                            const pendingAmount = data.applied_voucher_amount || 0;
+
+                            const displayText = `* 잔여 바우처 금액: ${format(totalRemaining)}원 (사용가능: ${format(availableAmount)}원 / 보류: ${format(pendingAmount)}원)`;
+                            $('#remaining-voucher-info').text(displayText);
+                        } else {
+                            availableAmount = 0;
+                            $('#remaining-voucher-info').text('* 잔여 바우처 정보를 가져올 수 없습니다.');
+                        }
+                    },
+                    error: function() {
+                        availableAmount = 0;
+                        $('#remaining-voucher-info').text('* 잔여 바우처 정보를 가져오는데 실패했습니다.');
+                    }
+                });
+            }
+
+            const $restaurantSelect = $('#restaurant_select');
+            const $companyNumInput = $('#company_num_adjust');
+
+            // 승인된 외식업체 목록을 불러오는 함수
+            function fetchApprovedRestaurants() {
+                const year = $('#yearSelectAdjust').val();
+                const quarter = $('#quarterSelectAdjust').val();
+                const period = `${year}/${quarter}`;
+
+                $.ajax({
+                    url: `/request/approved-restaurants?period=${period}`,
+                    type: 'GET',
+                    success: function(data) {
+                        $restaurantSelect.empty();
+                        if (data && data.length > 0) {
+                            $restaurantSelect.append('<option value="">-- 외식업체를 선택하세요 --</option>');
+                            data.forEach(function(restaurant) {
+                                const option = new Option(restaurant.restauran_name, restaurant.restauran_name);
+                                $(option).data('company-num', restaurant.restauran_num);
+                                $restaurantSelect.append(option);
+                            });
+                        } else {
+                            $restaurantSelect.append('<option value="">신청 가능한 외식업체가 없습니다.</option>');
+                        }
+                        $companyNumInput.val('');
+                        validateForm();
+                    },
+                    error: function() {
+                        $restaurantSelect.empty().append('<option value="">목록을 불러오는데 실패했습니다.</option>');
+                        $companyNumInput.val('');
+                        validateForm();
+                    }
+                });
+            }
+
+            // 폼 유효성 검사 로직 시작
+            const $requiredFields = $('#restaurant_select, #adjust_money, #support_docs_adjust, #supply_docs_adjust');
             const $submitButton = $('#btnSaveAdjust');
 
             function validateForm() {
                 let allFilled = true;
                 $requiredFields.each(function() {
-                     if (!$(this).val() || $(this).val().trim() === '') {
+                    // select는 val(), file은 val()로 값이 있는지 확인
+                    if (!$(this).val() || $(this).val().trim() === '') {
                         allFilled = false;
                         return false;
                     }
                 });
-
                 $submitButton.prop('disabled', !allFilled);
             }
 
-             $requiredFields.on('keyup change paste input', function() {
+            // 이벤트 핸들러
+            $('#yearSelectAdjust, #quarterSelectAdjust').on('change', function() {
+                fetchRemainingAmount();
+                fetchApprovedRestaurants();
+            });
+
+            $restaurantSelect.on('change', function() {
+                const selectedOption = $(this).find('option:selected');
+                $companyNumInput.val(selectedOption.data('company-num') || '');
                 validateForm();
             });
 
-              $submitButton.parent().on('click', '#btnSaveAdjust:disabled', function() {
-                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
-            });
-
-            validateForm();
-
-            $('#company_num_adjust').on('input', function() {
-                let value = $(this).val().replace(/[^0-9]/g, '');
-                let formattedValue = '';
-
-                if (value.length > 3) {
-                    formattedValue += value.substring(0, 3) + '-';
-                    if (value.length > 5) { // 3 + 2 자리를 넘으면
-                        formattedValue += value.substring(3, 5) + '-';
-                        formattedValue += value.substring(5, 10); // 나머지 5자리
-                    } else {
-                        formattedValue += value.substring(3);
-                    }
-                } else {
-                    formattedValue = value;
+            $('#adjust_money').on('input', function() {
+                let requestedAmount = parseInt($(this).val(), 10) || 0;
+                if (requestedAmount > availableAmount) {
+                    alert(`사용 가능 금액(${availableAmount.toLocaleString()}원)을 초과할 수 없습니다.`);
+                    $(this).val(availableAmount);
                 }
-
-                $(this).val(formattedValue);
             });
+
+            // 파일 필드 변경 시 유효성 검사
+            $('#support_docs_adjust, #supply_docs_adjust').on('change', validateForm);
+
+            $submitButton.parent().on('click', '#btnSaveAdjust:disabled', function() {
+                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
+            });-
+
+            // 초기 실행
+            fetchRemainingAmount();
+            fetchApprovedRestaurants();
         });
     </script>
 </div>

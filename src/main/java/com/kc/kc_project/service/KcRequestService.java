@@ -6,12 +6,11 @@ import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +48,11 @@ public class KcRequestService {
 
     //정산
     public void saveVoucherAdjust(KcInfoSaveDTO kcInfoSaveDTO, byte[] supportDocs, byte[] supplyDocs) {
-        kcRepository.saveVoucherAdjust(kcInfoSaveDTO, supportDocs, supplyDocs);
+        if (!kcRepository.isVoucherApproved(kcInfoSaveDTO)) {
+            throw new IllegalArgumentException("해당 분기에 승인되지 않은 외식업체입니다. 정보를 다시 확인해주세요.");
+        }
+        String region = kcRepository.findRegionByVoucherInfo(kcInfoSaveDTO);
+        kcRepository.saveVoucherAdjust(kcInfoSaveDTO, supportDocs, supplyDocs, region);
     }
 
     public int countAllVoucherAdjust() {
@@ -113,65 +116,50 @@ public class KcRequestService {
         return kcRepository.findAdjustListForStatusPage(dto);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void processAdjustmentCompletion(KcInfoDTO dto) {
 
+        if (dto.getComplete_adjust() < 0) {
+            throw new IllegalArgumentException("정산 완료 금액은 0 이상이어야 합니다.");
+        }
+
         // 유효성 검사를 위한 데이터 조회
-
-        // 이 정산 요청(adjust_request)의 원본 정보를 가져옵니다. (정산 예정금액, 기간 등)
         KcInfoDTO originalRequest = kcRepository.findByIdVoucherAdjust(dto.getRequest_num());
-
-        // 이 요청이 속한 분기(quarter)의 현황 정보를 가져옵니다. (총 지원예산, 개별 상한액 등)
         VoucherStatusDTO quarterlyStatus = kcRepository.selectStatusByPeriod(originalRequest.getApp_period());
+        Long currentCompletedAmountInQuarter = kcRepository.sumCompletedAmountByPeriod(originalRequest.getApp_period());
 
-        // 이 분기에 이미 정산 완료된 금액의 총합을 계산합니다.
-        Long currentCompletedAmount = kcRepository.sumCompletedAmountByPeriod(originalRequest.getApp_period());
-
-        // 유효성 검사 (3가지 규칙)
-
-        // 규칙 1. 새로 입력한 정산금액이 '정산 예정금액'을 초과할 수 없습니다.
+        // 유효성 검사
         if (dto.getComplete_adjust() > originalRequest.getAdjust_money()) {
             throw new IllegalArgumentException("입력한 정산금액이 정산 예정금액을 초과할 수 없습니다.");
         }
-
-        // 규칙 2. 새로 입력한 정산금액이 설정된 '개별 지원 상한액'을 초과할 수 없습니다.
         if (quarterlyStatus != null && dto.getComplete_adjust() > quarterlyStatus.getIndividual_limit()) {
             throw new IllegalArgumentException("입력한 정산금액이 개별 지원 상한액을 초과할 수 없습니다.");
         }
-
-        // 규칙 3. (기존 정산 완료 총액 + 신규 정산금액)이 '총 지원예산'을 초과할 수 없습니다.
-        if (quarterlyStatus != null && (currentCompletedAmount + dto.getComplete_adjust()) > quarterlyStatus.getTotal_budget()) {
+        if (quarterlyStatus != null && (currentCompletedAmountInQuarter + dto.getComplete_adjust()) > quarterlyStatus.getTotal_budget()) {
             throw new IllegalArgumentException("이번 정산으로 인해 분기별 총 지원예산을 초과하게 됩니다.");
         }
 
-        //유효성 검사 통과 시, DB 업데이트
-
-        //kc_member_temp 테이블에 최종 정산 정보 업데이트
-        KcBoardDTO boardDto = new KcBoardDTO();
-        boardDto.setMember_num(dto.getMember_num());
-        boardDto.setComplete_adjust(Long.valueOf(dto.getComplete_adjust()));
-        
-        // 개별요청
-        // adjust_request 테이블에 이 건의 최종 정산액과 입금일을 기록합니다.
+        // 1. 개별 정산 요청 건의 상태를 '정산완료(E)'로 업데이트
         kcRepository.updateAdjustCompletion(dto);
 
-//        // 상태변경 (개별요청에 로직통합)
-//        // adjust_request 테이블의 상태를 'E'(정산완료)로 변경합니다.
-//        kcRepository.updateAdjustStatusOnly(dto.getRequest_num(), "E");
+        // 2. 해당 회원의 전체 '정산완료' 금액을 다시 계산
+        Long newTotalCompletedForMember = kcRepository.sumAllCompletedAmountForMember(dto.getMember_num());
 
-        // 회원정보 총액
-        // 이 회원의 모든 '정산완료' 건들의 금액을 다시 계산해서
-        // kc_member_temp 테이블에 최종 총액으로 업데이트합니다.
-        kcRepository.updateTotalCompletedAmount(dto.getMember_num());
+        // 3. 회원 정보 테이블에 새로운 총 정산완료 금액을 업데이트
+        kcRepository.updateMemberTempTotalAmount(dto.getMember_num(), newTotalCompletedForMember);
     }
 
     //바우처 현황 엑셀등록
     public Map<String, Object> previewAdjustExcel(MultipartFile file) {
-        //엑셀 파일을 읽어서 rowCount, totalScheduledAmount, totalCompletedAmount를 계산
         Map<String, Object> result = new HashMap<>();
         int rowCount = 0;
-        long totalScheduledAmount = 0;
-        long totalCompletedAmount = 0;
+        long totalAdjustAmount = 0;
+
+        if (file.isEmpty()) {
+            result.put("rowCount", 0);
+            result.put("totalAdjustAmount", 0L);
+            return result;
+        }
 
         try (InputStream is = file.getInputStream(); Workbook workbook = WorkbookFactory.create(is)) {
             Sheet sheet = workbook.getSheetAt(0);
@@ -179,83 +167,75 @@ public class KcRequestService {
 
             for (int i = 0; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row == null) continue;
-
-                // 최종 저장 로직과 동일한 유효성 검사를 수행합니다.
-                String supplierCompanyNum = formatter.formatCellValue(row.getCell(0)).trim();
-                if (supplierCompanyNum.isEmpty()) continue;
-
-                // DB에서 해당 사업자번호로 member_num을 조회합니다.
-                Long memberNum = kcRepository.findMemberNumByCompanyNum(supplierCompanyNum);
-
-                // 만약 member_num이 없다면(DB에 존재하지 않는 공급업체), 이 행은 건너뜁니다.
-                if (memberNum == null) {
-                    continue;
+                if (row == null || getCellStringValue(row, 0, formatter).isEmpty()) {
+                    continue; // 첫 번째 열(사업자번호)이 비어있으면 건너뛰기
                 }
-
-                // 유효한 행만 카운트하고 금액을 합산합니다.
                 rowCount++;
-                try {
-                    totalScheduledAmount += Long.parseLong(formatter.formatCellValue(row.getCell(4)));
-                } catch (NumberFormatException e) { /* 숫자가 아니면 0 */ }
-                try {
-                    totalCompletedAmount += Long.parseLong(formatter.formatCellValue(row.getCell(5)));
-                } catch (NumberFormatException e) { /* 숫자가 아니면 0 */ }
+                totalAdjustAmount += parseLongFromCell(row, 2, formatter); // C열(정산금액) 합산
             }
         } catch (Exception e) {
-            throw new RuntimeException("엑셀 분석 중 오류 발생", e);
+            throw new RuntimeException("엑셀 파일 미리보기 분석 중 오류가 발생했습니다: " + e.getMessage(), e);
         }
 
         result.put("rowCount", rowCount);
-        result.put("totalScheduledAmount", totalScheduledAmount);
-        result.put("totalCompletedAmount", totalCompletedAmount);
-
+        result.put("totalAdjustAmount", totalAdjustAmount);
         return result;
     }
 
-    public int saveAdjustExcel(MultipartFile file, String appPeriod) throws Exception {
-        try (InputStream is = file.getInputStream(); Workbook workbook = WorkbookFactory.create(is)) {
-            Sheet sheet = workbook.getSheetAt(0);
-            DataFormatter formatter = new DataFormatter();
-            int count = 0;
-
-            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
-                Row row = sheet.getRow(i);
-                if (row == null) continue;
-
-                String supplierCompanyNum = formatter.formatCellValue(row.getCell(0)).trim(); // A열
-                if (supplierCompanyNum.isEmpty()) continue;
-
-                Long memberNum = kcRepository.findMemberNumByCompanyNum(supplierCompanyNum);
-                if (memberNum == null) continue;
-
-                KcInfoDTO dto = new KcInfoDTO();
-                dto.setMember_num(memberNum);
-                dto.setApp_period(appPeriod);
-                dto.setCompany_name(formatter.formatCellValue(row.getCell(1)).trim());      // B열
-                dto.setCompany_num(formatter.formatCellValue(row.getCell(2)).trim());       // C열
-
-                String ceoName = formatter.formatCellValue(row.getCell(3)).trim();          // D열
-                if (!ceoName.isEmpty()) {
-                    kcRepository.updateCeoName(supplierCompanyNum, ceoName);
-                }
-
-                try {
-                    Long adjustMoney = Long.parseLong(formatter.formatCellValue(row.getCell(4)));    // E열
-                    Long completeAdjust = Long.parseLong(formatter.formatCellValue(row.getCell(5))); // F열
-                    dto.setAdjust_money(adjustMoney);
-                    dto.setComplete_adjust(completeAdjust);
-                    dto.setApprove_status((completeAdjust > 0) ? "E" : "Y");
-                } catch (NumberFormatException e) {
-                    dto.setAdjust_money(0L);
-                    dto.setComplete_adjust(0L);
-                    dto.setApprove_status("Y");
-                }
-
-                kcRepository.insertAdjustFromExcel(dto);
-                count++;
+    @Transactional
+        public int saveAdjustExcel(MultipartFile file, String appPeriod, Long memberNum) throws Exception {
+            if (file.isEmpty()) {
+                throw new Exception("업로드된 파일이 비어있습니다.");
             }
-            return count;
+            try (InputStream is = file.getInputStream(); Workbook workbook = WorkbookFactory.create(is)) {
+                Sheet sheet = workbook.getSheetAt(0);
+                DataFormatter formatter = new DataFormatter();
+                int count = 0;
+
+                for (int i = 0; i <= sheet.getLastRowNum(); i++) { // 헤더(첫 줄) 제외
+                    Row row = sheet.getRow(i);
+                    if (row == null || getCellStringValue(row, 0, formatter).isEmpty()) {
+                        continue; // 첫 번째 열이 비어있으면 건너뛰기
+                    }
+
+                    KcInfoDTO dto = new KcInfoDTO();
+                    dto.setMember_num(memberNum); // 세션에서 받은 member_num 설정
+                    dto.setApp_period(appPeriod);
+                    dto.setApprove_status("Y"); // 상태는 'Y'로 고정
+
+                    dto.setCompany_num(getCellStringValue(row, 0, formatter));      // A열: 외식업체 사업자번호
+                    dto.setCompany_name(getCellStringValue(row, 1, formatter));      // B열: 외식업체명
+                    dto.setAdjust_money(parseLongFromCell(row, 2, formatter));         // C열: 정산금액
+                    dto.setDeposit_date(getCellStringValue(row, 3, formatter));
+                    dto.setRegion(getCellStringValue(row, 4, formatter));
+
+                    kcRepository.insertAdjustFromExcel(dto);
+                    count++;
+                }
+
+                if (count == 0) {
+                    throw new Exception("엑셀 파일의 내용은 올바르나, 시스템에 등록할 유효한 데이터가 없습니다. 공급업체 사업자번호를 확인해주세요.");
+                }
+
+                return count;
+            } catch (Exception e) {
+                throw new Exception("엑셀 처리 중 오류가 발생했습니다: " + e.getMessage());
+            }
+        }
+
+    private String getCellStringValue(Row row, int cellIndex, DataFormatter formatter) {
+        if (row == null) return "";
+        Cell cell = row.getCell(cellIndex, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
+        if (cell == null) return "";
+        return formatter.formatCellValue(cell).trim();
+    }
+
+    private long parseLongFromCell(Row row, int cellIndex, DataFormatter formatter) {
+        try {
+            String cellValue = getCellStringValue(row, cellIndex, formatter).replace(",", "");
+            return Long.parseLong(cellValue);
+        } catch (NumberFormatException e) {
+            return 0L;
         }
     }
 
@@ -282,6 +262,7 @@ public class KcRequestService {
                 if (dto.getAdjust_money() != null) row.createCell(8).setCellValue(dto.getAdjust_money());
             }
             workbook.write(outputStream);
+            outputStream.flush();
         }
     }
 
@@ -306,6 +287,7 @@ public class KcRequestService {
                 if (dto.getSupply_money() != null) row.createCell(6).setCellValue(dto.getSupply_money());
             }
             workbook.write(outputStream);
+            outputStream.flush();
         }
     }
 
@@ -330,6 +312,7 @@ public class KcRequestService {
                 if (dto.getAdjust_money() != null) row.createCell(6).setCellValue(dto.getAdjust_money());
             }
             workbook.write(outputStream);
+            outputStream.flush();
         }
     }
 
@@ -352,6 +335,7 @@ public class KcRequestService {
                 if (dto.getSupply_money() != null) row.createCell(4).setCellValue(dto.getSupply_money());
             }
             workbook.write(outputStream);
+            outputStream.flush();
         }
     }
 
@@ -375,6 +359,7 @@ public class KcRequestService {
                 if (dto.getAdjust_money() != null) row.createCell(4).setCellValue(dto.getAdjust_money());
             }
             workbook.write(outputStream);
+            outputStream.flush();
         }
     }
 
@@ -387,5 +372,23 @@ public class KcRequestService {
             case "E" -> "정산완료";
             default -> status;
         };
+    }
+
+    public VoucherStatusDTO getVoucherStatusForUser(Long memberNum, String period) {
+        VoucherStatusDTO status = kcRepository.selectStatusByPeriod(period);
+        if (status == null) {
+            status = new VoucherStatusDTO(); // 데이터가 없을 경우 기본 객체 생성
+            status.setIndividual_limit(0L);
+        }
+
+        Long appliedAmount = kcRepository.sumAppliedAmountByUserAndPeriod(memberNum, period);
+        Long completedAmount = kcRepository.sumCompletedAmountByUserAndPeriod(memberNum, period);
+
+        status.setApplied_voucher_amount(appliedAmount);
+        status.setCompleted_amount(completedAmount);
+
+        status.setRemaining_voucher_amount(status.getIndividual_limit() - (appliedAmount + completedAmount));
+
+        return status;
     }
 }

@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <title>관리자 페이지</title>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <style>
         .choice-wrap {
             display: flex;
@@ -19,10 +21,10 @@
             border-radius: 8px;
             transition: all 0.3s ease;
         }
-        #adminForm input[type="radio"] { /* <-- #adminForm 추가 */
+        #adminForm input[type="radio"] {
             display: none;
         }
-        #adminForm input[type="radio"]:checked + .choice { /* <-- #adminForm 추가 */
+        #adminForm input[type="radio"]:checked + .choice {
             border-color: #007bff;
             background-color: #007bff;
             color: white;
@@ -199,13 +201,8 @@
 
             const formId = $form.attr('id');
 
-            if (formId === 'newSupplyForm') { // 신규 공급업체 (직접 등록)
+            if (formId === 'newSupplyForm' || formId === 'newSupplyFormExcel') { // 신규 공급업체 폼 ID가 둘 중 하나일 경우
                 ajaxUrl = '/admin/supply/create';
-                ajaxData = $form.serialize();
-                ajaxContentType = 'application/x-www-form-urlencoded; charset=UTF-8';
-
-            } else if (formId === 'newSupplyFormExcel') { // 신규 공급업체 (엑셀)
-                ajaxUrl = '/admin/supply/upload-excel';
                 ajaxData = new FormData($form[0]);
                 ajaxContentType = false;
                 ajaxProcessData = false;
@@ -215,16 +212,17 @@
                 ajaxData = JSON.stringify({
                     request_num: $form.find('input[name="request_num"]').val(),
                     approve_status: $form.find('input[name="approve_status"]:checked').val(),
-                    supply_money: $form.find('input[name="approve_status"]:checked').val() === 'Y' ? $form.find('#reasonOrMoney').val() : null,
-                    reject_reason: $form.find('input[name="approve_status"]:checked').val() === 'N' ? $form.find('#reasonOrMoney').val() : null
+                    supply_money: $form.find('#supply_money').val(),
+                    reject_reason: $form.find('#reject_reason').val()
                 });
             } else if (currentOption === '3') { // 정산 상세 (수정)
                 ajaxUrl = '/admin/adjust/updateStatus';
                 ajaxData = JSON.stringify({
                     request_num: $form.find('input[name="request_num"]').val(),
                     approve_status: $form.find('input[name="approve_status"]:checked').val(),
-                    adjust_money: $form.find('input[name="approve_status"]:checked').val() === 'Y' ? $form.find('#reasonOrMoney').val() : null,
-                    reject_reason: $form.find('input[name="approve_status"]:checked').val() === 'N' ? $form.find('#reasonOrMoney').val() : null
+                    adjust_money: $form.find('#adjust_money').val(),
+                    deposit_date: $form.find('#deposit_date').val(),
+                    reject_reason: $form.find('#reject_reason').val()
                 });
             } else if (currentOption === '4') { // 공급업체 (수정)
                 ajaxUrl = '/admin/supply/update';

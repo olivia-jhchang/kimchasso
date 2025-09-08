@@ -1,24 +1,21 @@
 <h3>정산 엑셀 등록</h3>
 
-<form id="excelUploadForm" enctype="multipart/form-data">
+<form id="excelUploadForm" method="post" enctype="multipart/form-data">
     <fieldset style="border:1px solid #ddd; padding:15px;">
         <legend>등록 정보</legend>
         <div style="margin-bottom: 15px;">
             <label><strong>기간 선택:</strong></label>
             <select id="year-select" name="year"></select> 년
             <select id="quarter-select" name="quarter">
-                <option value="1">1분기</option>
-                <option value="2">2분기</option>
-                <option value="3">3분기</option>
-                <option value="4">4분기</option>
+                <option value="1">상반기</option>
+                <option value="2">하반기</option>
             </select>
         </div>
         <div>
             <label><strong>엑셀 파일 업로드:</strong></label>
             <input type="file" id="excel-file-input" name="excelFile" accept=".xlsx, .xls" required>
             <p style="font-size: small; color: grey; margin-top: 10px;">
-                ※ A열부터 순서대로 [공급업체 사업자번호, 외식업체명, 외식업체 사업자번호, 대표자명, 정산예정금액, 정산완료금액] 형식이어야 합니다.
-                ※ 김치협회에 등록되어 관리중이지 않은 공급업체에 경우 사업자 등록번호가 유효하지 않아 등록되지 않습니다.
+                ※ A열부터 순서대로 [외식업체 사업자번호, 외식업체명, 정산금액, 입금일(YYYY-MM-DD), 지역] 형식이어야 합니다.
             </p>
         </div>
     </fieldset>
@@ -30,14 +27,13 @@
 </div>
 
 
-<div id="admin-popup-overlay" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 100;"></div>
-<div id="admin-popup-excel-confirm" class="popup-wrap" style="display:none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: white; padding: 25px; border-radius: 10px; z-index: 101;">
+<div id="admin-popup-overlay" style="display:none; position: fixed; ..."></div>
+<div id="admin-popup-excel-confirm" class="popup-wrap" style="display:none; ...">
     <div class="popup">
         <h4>등록 정보</h4>
         <p><strong>기간:</strong> <span id="confirm-period"></span></p>
-        <p><strong>정산업체:</strong> <span id="confirm-count"></span> 건</p>
-        <p><strong>정산 예정금액:</strong> <span id="confirm-scheduled-amount"></span></p>
-        <p><strong>정산 완료금액:</strong> <span id="confirm-completed-amount"></span></p>
+        <p><strong>등록 건수:</strong> <span id="confirm-count"></span> 건</p>
+        <p><strong>총 정산금액:</strong> <span id="confirm-total-amount"></span> 원</p>
         <hr>
         <p>이 정보로 등록하시겠습니까?</p>
         <div class="popup-btns" style="text-align: right; margin-top: 15px;">
@@ -51,7 +47,7 @@
     $(function(){
         const $yearSelect = $('#year-select');
         const currentYear = new Date().getFullYear();
-        for (let i = currentYear - 5; i <= currentYear + 5; i++) {
+        for (let i = currentYear - 2; i <= currentYear + 2; i++) {
             $yearSelect.append(`<option value="${i}">${i}</option>`);
         }
         $yearSelect.val(currentYear);
@@ -72,14 +68,9 @@
                 data: formData,
                 processData: false, contentType: false,
                 success: function(response) {
-                    const year = $('#year-select').val();
-                    const quarter = $('#quarter-select').val();
-
-                    $('#confirm-period').text(`${year}년 ${quarter}분기`);
+                    $('#confirm-period').text(`${$('#year-select').val()}년 ${$('#quarter-select').val() === '1' ? '상반기' : '하반기'}`);
                     $('#confirm-count').text(response.rowCount);
-                    $('#confirm-scheduled-amount').text(response.totalScheduledAmount.toLocaleString() + ' 원');
-                    $('#confirm-completed-amount').text(response.totalCompletedAmount.toLocaleString() + ' 원');
-
+                    $('#confirm-total-amount').text(response.totalAdjustAmount.toLocaleString());
                     $("#admin-popup-excel-confirm, #admin-popup-overlay").show();
                 },
                 error: function(xhr) { alert("엑셀 분석 실패: " + xhr.responseText); }
@@ -101,7 +92,7 @@
                 processData: false, contentType: false,
                 success: function(response) {
                     alert(response);
-                    $("#admin-content").load('/admin/option/1');
+                    $("#admin-content").load('/admin/option/3');
                 },
                 error: function(xhr) {
                     alert("등록 실패: " + xhr.responseText);

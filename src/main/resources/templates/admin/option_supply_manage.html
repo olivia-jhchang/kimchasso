@@ -1,25 +1,37 @@
 <div>
     <form id="searchForm" style="margin-bottom: 20px;">
         <label>상태: </label>
-        <div class="radio-group">
-            <label class="radio-choice">
-                <input type="radio" name="approve_status" value="" th:checked="${pageRequestDTO.approve_status == null or pageRequestDTO.approve_status == ''}">
-                <span>전체</span>
-            </label>
-            <label class="radio-choice">
-                <input type="radio" name="approve_status" value="Y" th:checked="${pageRequestDTO.approve_status == 'Y'}">
+        <div class="checkbox-group">
+            <label class="checkbox-choice">
+                <input type="checkbox" name="approve_status" value="Y" th:checked="${pageRequestDTO.approve_status != null and #lists.contains(pageRequestDTO.approve_status, 'Y')}">
                 <span>등록</span>
             </label>
-            <label class="radio-choice">
-                <input type="radio" name="approve_status" value="N" th:checked="${pageRequestDTO.approve_status == 'N'}">
+            <label class="checkbox-choice">
+                <input type="checkbox" name="approve_status" value="N" th:checked="${pageRequestDTO.approve_status != null and #lists.contains(pageRequestDTO.approve_status, 'N')}">
                 <span>취소</span>
             </label>
-            <label class="radio-choice">
-                <input type="radio" name="approve_status" value="X" th:checked="${pageRequestDTO.approve_status == 'X'}">
+            <label class="checkbox-choice">
+                <input type="checkbox" name="approve_status" value="X" th:checked="${pageRequestDTO.approve_status != null and #lists.contains(pageRequestDTO.approve_status, 'X')}">
                 <span>주의</span>
             </label>
         </div>
-        <button type="submit">검색</button>
+        <div>
+            <label>지역:</label>
+            <select name="regions" class="select2-multiple" multiple="multiple" style="width: 200px;" data-placeholder="지역 선택">
+                <option th:each="region : ${regionOptions}" th:value="${region}" th:text="${region}"
+                        th:selected="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, region)}"></option>
+            </select>
+        </div>
+        <div>
+            <label>검색:</label>
+            <select name="searchType">
+                <option value="company_name" th:selected="${pageRequestDTO.searchType == 'company_name'}">공급업체명</option>
+                <option value="company_num" th:selected="${pageRequestDTO.searchType == 'company_num'}">사업자등록번호</option>
+                <option value="phone_num" th:selected="${pageRequestDTO.searchType == 'phone_num'}">대표 연락처</option>
+            </select>
+            <input type="text" name="keyword" th:value="${pageRequestDTO.keyword}" placeholder="검색어 입력">
+        </div>
+        <button type="submit">조회</button>
     </form>
     <button type="button" id="newSupplyBtn" style="margin-bottom: 10px;">신규등록</button>
 </div>
@@ -64,11 +76,14 @@
 </table>
 
 <div class="pagination">
-  <span th:each="p : ${pageNumbers}">
-    <a th:href="@{/admin/option/4(page=${p}, size=${pageRequestDTO.size}, approve_status=${pageRequestDTO.approve_status})}">
-      [<span th:text="${p}"></span>]
-    </a>
-  </span>
+    <a th:if="${startPage > 1}"
+       th:href="@{/admin/option/4(page=${startPage - 1}, size=${pageRequestDTO.size}, approve_status=${pageRequestDTO.approve_status}, regions=${pageRequestDTO.regions}, searchType=${pageRequestDTO.searchType}, keyword=${pageRequestDTO.keyword})}">이전</a>
+    <span th:each="p : ${pageNumbers}">
+        <a th:href="@{/admin/option/4(page=${p}, size=${pageRequestDTO.size}, approve_status=${pageRequestDTO.approve_status}, regions=${pageRequestDTO.regions}, searchType=${pageRequestDTO.searchType}, keyword=${pageRequestDTO.keyword})}"
+           th:text="${p}" th:classappend="${p == pageRequestDTO.page} ? 'active' : ''"></a>
+    </span>
+    <a th:if="${endPage < totalPages}"
+       th:href="@{/admin/option/4(page=${endPage + 1}, size=${pageRequestDTO.size}, approve_status=${pageRequestDTO.approve_status}, regions=${pageRequestDTO.regions}, searchType=${pageRequestDTO.searchType}, keyword=${pageRequestDTO.keyword})}">다음</a>
 </div>
 <style>
     .radio-group { display: flex; gap: 10px; align-items: center; }
@@ -77,11 +92,47 @@
 </style>
 <script>
     $(document).ready(function() {
+        function setupSelect2WithSelectAll(selector) {
+            const $select = $(selector);
+            $select.select2({
+                placeholder: $select.data('placeholder') || "항목을 선택하세요",
+                allowClear: true
+            }).on("select2:open", function () {
+                if ($('.select2-results__options').prev('.select2-select-all-buttons').length > 0) return;
+
+                const buttons = $('<div class="select2-select-all-buttons" style="padding: 5px; text-align: right;">' +
+                    '<button type="button" class="btn btn-sm btn-default select-all" style="margin-right: 5px;">전체 선택</button>' +
+                    '<button type="button" class="btn btn-sm btn-default deselect-all">전체 해제</button>' +
+                    '</div>');
+                $('.select2-results__options').before(buttons);
+
+                $('.select-all').on('click', function() {
+                    $select.find('option').prop('selected', true).trigger('change');
+                    $select.select2('close');
+                });
+
+                $('.deselect-all').on('click', function() {
+                    $select.find('option').prop('selected', false).trigger('change');
+                    $select.select2('close');
+                });
+            });
+        }
+
+        setupSelect2WithSelectAll('select[name="regions"]');
+
+        $('#admin-content #searchForm').on('submit', function(e) {
+            e.preventDefault();
+            const searchParams = $(this).serialize();
+            $("#admin-content").load('/admin/option/4?' + searchParams);
+        });
+
+
         $(document).off('click.adminExcelDownload').on('click.adminExcelDownload', '#admin-content .excel-download-btn', function() {
             const targetUrl = $(this).data('target-url');
             const searchParams = $('#admin-content #searchForm').serialize(); // 현재 검색 조건 가져오기
 
             window.location.href = targetUrl + '?' + searchParams;
         });
+
     });
 </script>

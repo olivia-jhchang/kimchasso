@@ -13,6 +13,9 @@ public class VoucherStatusDTO {
     private Long total_budget;
     private Long individual_limit;
     private Long completed_amount;
-
     private Long scheduled_amount;
+
+    // 사용자 현황 표시를 위한 필드 추가
+    private Long applied_voucher_amount;
+    private Long remaining_voucher_amount;
 }

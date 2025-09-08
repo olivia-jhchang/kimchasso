@@ -38,6 +38,18 @@ public class VoucherStatusService {
     }
 
     public VoucherStatusDTO findStatusByPeriod(String appPeriod) {
-        return repository.selectStatusByPeriod(appPeriod);
+        VoucherStatusDTO status = repository.selectStatusByPeriod(appPeriod);
+        if (status == null) {
+            status = new VoucherStatusDTO();
+            status.setApp_period(appPeriod);
+        }
+
+        Long scheduledAmount = repository.sumScheduledAmountByPeriod(appPeriod);
+        status.setScheduled_amount(scheduledAmount != null ? scheduledAmount : 0L);
+
+        Long completedAmount = repository.sumCompletedAmountByPeriod(appPeriod);
+        status.setCompleted_amount(completedAmount != null ? completedAmount : 0L);
+
+        return status;
     }
 }

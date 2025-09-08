@@ -8,10 +8,8 @@
                th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
         <select id="yearSelect" name="year"></select> 년
         <select id="quarterSelect" name="quarter">
-            <option value="1">1분기</option>
-            <option value="2">2분기</option>
-            <option value="3">3분기</option>
-            <option value="4">4분기</option>
+            <option value="1">상반기</option>
+            <option value="2">하반기</option>
         </select> <br>
         <p>업체명</p>
         <input type="text" id="company_name" name="company_name" maxlength="100"> <br>
@@ -29,8 +27,11 @@
         $(function() {
             const yearSelect = document.getElementById("yearSelect");
             const currentYear = new Date().getFullYear();
+            const quarterSelect = document.getElementById("quarterSelect");
+            const currentDate = new Date();
+            const currentMonth = currentDate.getMonth() + 1;
 
-            for (let i = 0; i < 5; i++) {
+            for (let i = 0; i < 4; i++) {
                 const year = currentYear + i;
                 const option = document.createElement("option");
                 option.value = year;
@@ -39,6 +40,9 @@
             }
 
             yearSelect.value = currentYear;
+
+            const currentQuarter = (currentMonth <= 6) ? '1' : '2';
+            quarterSelect.value = currentQuarter;
 
             const $requiredFields = $(
                 '#company_name, ' +

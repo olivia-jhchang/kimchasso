@@ -82,7 +82,7 @@
                 success: function(res){
                     if(res.code == '200'){
                         alert(res.message);
-                        location.replace("/");
+                        location.href = '/';
                     } else {
                         $.get('/common/failedlogin', function(html){
                             $('body').append(html);

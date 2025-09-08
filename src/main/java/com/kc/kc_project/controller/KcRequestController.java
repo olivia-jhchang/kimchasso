@@ -4,6 +4,7 @@ import com.kc.kc_project.dto.KcBoardDTO;
 import com.kc.kc_project.dto.KcInfoDTO;
 import com.kc.kc_project.dto.KcInfoSaveDTO;
 import com.kc.kc_project.dto.PageRequestDTO;
+import com.kc.kc_project.dto.VoucherStatusDTO;
 import com.kc.kc_project.repository.KcRepository;
 import com.kc.kc_project.service.KcBoardService;
 import com.kc.kc_project.service.KcRequestService;
@@ -21,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +34,7 @@ import java.util.Map;
 @Slf4j
 public class KcRequestController {
     private final KcRequestService kcRequestService;
+    private final KcRepository kcRepository;
 
     private String handleSpaRequest(HttpServletRequest request, String fragmentPath) {
         if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
@@ -43,6 +46,16 @@ public class KcRequestController {
     @GetMapping("/main")
     public String requestMainPage(HttpServletRequest request) {
         return handleSpaRequest(request, "request/request_main");
+    }
+
+    @GetMapping("/status")
+    @ResponseBody
+    public VoucherStatusDTO getVoucherStatus(@RequestParam("period") String period, HttpSession session) {
+        KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+        if (loginUser == null) {
+            return null;
+        }
+        return kcRequestService.getVoucherStatusForUser(loginUser.getMember_num(), period);
     }
 
     @GetMapping("/save")
@@ -104,6 +117,13 @@ public class KcRequestController {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN); // 403 상태 코드
             response.setContentType("text/plain;charset=UTF-8");
             response.getWriter().write("권한이 없는 접근입니다.");
+            return null;
+        }
+
+        if ("Y".equals(kcInfoDTO.getApprove_status())) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("이미 승인 처리된 내역으로 수정할 수 없습니다.");
             return null;
         }
 
@@ -214,6 +234,13 @@ public class KcRequestController {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN); // 403 상태 코드
             response.setContentType("text/plain;charset=UTF-8");
             response.getWriter().write("권한이 없는 접근입니다.");
+            return null;
+        }
+
+        if ("Y".equals(kcInfoDTO.getApprove_status()) || "E".equals(kcInfoDTO.getApprove_status())) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("이미 처리된 내역으로 수정할 수 없습니다.");
             return null;
         }
 
@@ -343,5 +370,15 @@ public class KcRequestController {
         String fileName = baseFileName + "_" + timestamp + ".xlsx";
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+    }
+
+    @GetMapping("/approved-restaurants")
+    @ResponseBody
+    public List<KcInfoDTO> getApprovedRestaurants(@RequestParam("period") String period, HttpSession session) {
+        KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+        if (loginUser == null) {
+            return new java.util.ArrayList<>();
+        }
+        return kcRepository.findApprovedVouchersByUserAndPeriod(loginUser.getMember_num(), period);
     }
 }

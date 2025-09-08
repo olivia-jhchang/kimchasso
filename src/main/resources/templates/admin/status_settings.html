@@ -2,10 +2,8 @@
 <div class="modal-period-selector">
     <select id="modal-year-select"></select> 년
     <select id="modal-quarter-select">
-        <option value="1">1분기</option>
-        <option value="2">2분기</option>
-        <option value="3">3분기</option>
-        <option value="4">4분기</option>
+        <option value="1">상반기</option>
+        <option value="2">하반기</option>
     </select>
 </div>
 <hr>
@@ -39,7 +37,7 @@
             const $yearSelect = $('#modal-year-select');
             $yearSelect.empty();
             const currentYear = new Date().getFullYear();
-            for (let i = currentYear + 5; i >= currentYear; i--) {
+            for (let i = currentYear + 2; i >= currentYear; i--) {
             $yearSelect.append(`<option value="${i}">${i}</option>`);
         }
             $yearSelect.val(currentYear); // 현재 연도를 기본값으로 설정

@@ -1,81 +1,90 @@
-<h3>신규 공급업체 등록</h3>
+<div class="form-container">
+    <h2>신규 공급업체 등록</h2>
 
-<div class="radio-group" style="margin-bottom: 20px;">
-    <label class="radio-choice">
-        <input type="radio" name="register_type" value="direct" checked>
-        <span>직접 등록</span>
-    </label>
-    <label class="radio-choice">
-        <input type="radio" name="register_type" value="excel">
-        <span>엑셀 일괄 등록</span>
-    </label>
-</div>
+    <form id="newSupplyForm" enctype="multipart/form-data">
 
-<div id="direct-form-wrap">
-    <form id="newSupplyForm">
-        <fieldset style="border:1px solid #ddd; padding:15px;">
-            <legend>등록 정보</legend>
-            <p>업체명: <input type="text" name="company_name" required></p>
-            <p>사업자등록번호: <input type="text" name="company_num" required></p>
-            <p>지역:
-                <select name="region" required>
-                    <option value="">-- 지역 선택 --</option>
-                    <option value="서울">서울</option>
-                    <option value="경기">경기</option>
-                    <option value="강원">강원</option>
-                </select>
-            </p>
-            <p>대표자명: <input type="text" name="ceo_name"></p>
-            <p>대표연락처: <input type="text" name="phone_num" required></p>
-        </fieldset>
+        <div id="direct-input-section" class="form-section">
+            <label class="section-header">
+                <input type="radio" name="register_type" value="direct" checked>
+                <h3>정보 직접 입력</h3>
+            </label>
+            <fieldset>
+                <div class="section-content">
+                    <div class="form-group">
+                        <label for="company_name">업체명 (*)</label>
+                        <input type="text" id="company_name" name="company_name">
+                    </div>
+                    <div class="form-group">
+                        <label for="company_num">사업자등록번호 (*)</label>
+                        <input type="text" id="company_num" name="company_num" maxlength="12">
+                    </div>
+                    <div class="form-group">
+                        <label for="ceo_name">대표자명</label>
+                        <input type="text" id="ceo_name" name="ceo_name">
+                    </div>
+                    <div class="form-group">
+                        <label for="phone_num">대표연락처</label>
+                        <input type="text" id="phone_num" name="manager_phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="region">지역</label>
+                        <input type="text" id="region" name="region">
+                    </div>
+                </div>
+            </fieldset>
+        </div>
+
+        <div id="file-upload-section" class="form-section">
+            <label class="section-header">
+                <input type="radio" name="register_type" value="file">
+                <h3>엑셀/CSV 파일로 일괄 등록</h3>
+            </label>
+            <fieldset>
+                <div class="section-content">
+                    <div class="form-group">
+                        <label for="excelFile">파일 선택</label>
+                        <input type="file" id="excelFile" name="excelFile">
+                    </div>
+                </div>
+            </fieldset>
+        </div>
+
+        <div class="btn-wrap">
+            <button type="button" class="btn btn-secondary" id="backBtn">목록으로</button>
+            <button type="submit" class="btn btn-primary">등록하기</button>
+        </div>
     </form>
-</div>
-
-<div id="excel-form-wrap" style="display:none;">
-    <form id="newSupplyFormExcel" enctype="multipart/form-data">
-        <fieldset style="border:1px solid #ddd; padding:15px;">
-            <legend>엑셀 파일 업로드</legend>
-            <p>엑셀 파일을 선택해주세요.</p>
-            <input type="file" name="excelFile" accept=".xlsx, .xls" required>
-            <p style="font-size: small; color: grey; margin-top: 10px;">
-                ※ 엑셀 파일은 첫 번째 행을 제목으로 사용하며, A열부터 순서대로<br>
-                [업체명, 사업자등록번호, 대표자명, 대표연락처, 지역] 형식이어야 합니다.
-            </p>
-        </fieldset>
-    </form>
-</div>
-
-<div style="margin-top: 20px; text-align: center;">
-    <button type="button" id="backBtn">목록</button>
-    <button type="submit" id="createBtn" form="newSupplyForm">업체 등록</button>
 </div>
 
 <script>
-    $(function() {
-        $('input[name="register_type"]').change(function() {
-            if ($(this).val() === 'direct') {
-                $('#direct-form-wrap').show();
-                $('#excel-form-wrap').hide();
-                $('#createBtn').attr('form', 'newSupplyForm');
-            } else {
-                $('#direct-form-wrap').hide();
-                $('#excel-form-wrap').show();
-                $('#createBtn').attr('form', 'newSupplyFormExcel');
-            }
-        });
+    $(document).ready(function() {
+        function toggleFormSections() {
+        const isDirectSelected = $('input[name="register_type"][value="direct"]').is(':checked');
 
-        $('input[name="company_num"]').on('input', function() {
+            $('#direct-input-section').toggleClass('active', isDirectSelected).toggleClass('disabled-section', !isDirectSelected);
+            $('#direct-input-section fieldset').prop('disabled', !isDirectSelected);
+
+            $('#file-upload-section').toggleClass('active', !isDirectSelected).toggleClass('disabled-section', isDirectSelected);
+            $('#file-upload-section fieldset').prop('disabled', isDirectSelected);
+        }
+
+        $('input[name="register_type"]').change(toggleFormSections);
+
+        toggleFormSections();
+
+
+        // 사업자등록번호에 하이픈(-) 자동 추가
+        $('#company_num').on('input', function() {
             let value = $(this).val().replace(/[^0-9]/g, '');
-            let formattedValue = '';
+            if (value.length > 10) {
+                value = value.substring(0, 10); // 10자리까지만 허용
+            }
 
-            if (value.length > 3) {
-                formattedValue += value.substring(0, 3) + '-';
-                if (value.length > 5) {
-                    formattedValue += value.substring(3, 5) + '-';
-                    formattedValue += value.substring(5, 10);
-                } else {
-                    formattedValue += value.substring(3);
-                }
+            let formattedValue = '';
+            if (value.length > 5) {
+                formattedValue = value.substring(0, 3) + '-' + value.substring(3, 5) + '-' + value.substring(5);
+            } else if (value.length > 3) {
+                formattedValue = value.substring(0, 3) + '-' + value.substring(3);
             } else {
                 formattedValue = value;
             }
@@ -83,119 +92,3 @@
         });
     });
 </script>
-
-<!--<h3>신규 공급업체 등록</h3>-->
-
-<!--<div class="radio-group" style="margin-bottom: 20px;">-->
-<!--    <label class="radio-choice">-->
-<!--        <input type="radio" name="register_type" value="direct" checked>-->
-<!--        <span>직접 등록</span>-->
-<!--    </label>-->
-<!--    <label class="radio-choice">-->
-<!--        <input type="radio" name="register_type" value="excel">-->
-<!--        <span>엑셀 일괄 등록</span>-->
-<!--    </label>-->
-<!--</div>-->
-
-<!--<div id="direct-form-wrap">-->
-<!--    <form id="newSupplyFormDirect">-->
-<!--        <fieldset style="border:1px solid #ddd; padding:15px;">-->
-<!--            <legend>등록 정보</legend>-->
-<!--            <p>업체명: <input type="text" name="company_name" required></p>-->
-<!--            <p>사업자등록번호: <input type="text" name="company_num" required></p>-->
-<!--            <p>대표자명: <input type="text" name="ceo_name"></p>-->
-<!--            <p>대표연락처: <input type="text" name="phone_num" required></p>-->
-<!--        </fieldset>-->
-<!--    </form>-->
-<!--</div>-->
-
-<!--<div id="excel-form-wrap" style="display:none;">-->
-<!--    <form id="newSupplyFormExcel" enctype="multipart/form-data">-->
-<!--        <fieldset style="border:1px solid #ddd; padding:15px;">-->
-<!--            <legend>엑셀 파일 업로드</legend>-->
-<!--            <p>엑셀 파일을 선택해주세요.</p>-->
-<!--            <input type="file" name="excelFile" accept=".xlsx, .xls" required>-->
-<!--            <p style="font-size: small; color: grey; margin-top: 10px;">-->
-<!--                ※ 엑셀 파일은 첫 번째 행을 제목으로 사용하며, A열부터 순서대로<br>-->
-<!--                [업체명, 사업자등록번호, 대표자명, 대표연락처] 형식이어야 합니다.-->
-<!--            </p>-->
-<!--        </fieldset>-->
-<!--    </form>-->
-<!--</div>-->
-
-<!--<div style="margin-top: 20px; text-align: center;">-->
-<!--    <button type="button" id="backBtn">목록</button>-->
-<!--    <button type="button" id="createBtn">업체 등록</button>-->
-<!--</div>-->
-
-<!--<script>-->
-<!--        // 등록 방식(라디오 버튼) 변경 시 UI 전환-->
-<!--        $('input[name="register_type"]').change(function() {-->
-<!--            if ($(this).val() === 'direct') {-->
-<!--                $('#direct-form-wrap').show();-->
-<!--                $('#excel-form-wrap').hide();-->
-<!--            } else {-->
-<!--                $('#direct-form-wrap').hide();-->
-<!--                $('#excel-form-wrap').show();-->
-<!--            }-->
-<!--        });-->
-
-<!--        // '목록' 버튼 클릭 시 공급업체 목록 페이지로 이동-->
-<!--        $('#backBtn').off('click.newSupply').on('click.newSupply', function(e) { // 1. e 파라미터 추가-->
-<!--            e.stopPropagation();-->
-<!--            $("#admin-content").load('/admin/option/4');-->
-<!--        });-->
-
-<!--        // '업체 등록' 버튼 클릭 시-->
-<!--        $('#createBtn').off('click.newSupply').on('click.newSupply', function() {-->
-<!--            // 현재 보이는 폼에 따라 다른 동작 수행-->
-<!--            if ($('#direct-form-wrap').is(':visible')) {-->
-<!--                // 직접 등록-->
-<!--                const $form = $('#newSupplyFormDirect');-->
-<!--                if (!$form.find('input[name="company_name"]').val() || !$form.find('input[name="company_num"]').val() || !$form.find('input[name="phone_num"]').val()) {-->
-<!--                    alert("필수 항목(업체명, 사업자번호, 대표연락처)을 입력해주세요.");-->
-<!--                    return;-->
-<!--                }-->
-
-<!--                $.ajax({-->
-<!--                    type: 'POST',-->
-<!--                    url: '/admin/supply/create',-->
-<!--                    data: $form.serialize(),-->
-<!--                    success: function(response) {-->
-<!--                        alert(response);-->
-<!--                        $("#admin-content").load('/admin/option/4');-->
-<!--                    },-->
-<!--                    error: function(xhr) {-->
-<!--                        alert('등록 실패: ' + xhr.responseText);-->
-<!--                    }-->
-<!--                });-->
-
-<!--            } else {-->
-<!--                // 엑셀 등록-->
-<!--                const $form = $('#newSupplyFormExcel');-->
-<!--                const fileInput = $form.find('input[name="excelFile"]')[0];-->
-
-<!--                if (!fileInput.files || fileInput.files.length === 0) {-->
-<!--                    alert("업로드할 엑셀 파일을 선택해주세요.");-->
-<!--                    return;-->
-<!--                }-->
-
-<!--                const formData = new FormData($form[0]);-->
-
-<!--                $.ajax({-->
-<!--                    type: "POST",-->
-<!--                    url: "/admin/supply/upload-excel",-->
-<!--                    data: formData,-->
-<!--                    processData: false, // FormData 전송 시 필수-->
-<!--                    contentType: false, // FormData 전송 시 필수-->
-<!--                    success: function(response) {-->
-<!--                        alert(response); // Controller에서 직접 메시지를 반환하도록 수정 필요-->
-<!--                        $("#admin-content").load('/admin/option/4');-->
-<!--                    },-->
-<!--                    error: function(xhr) {-->
-<!--                        alert("업로드 실패: " + xhr.responseText);-->
-<!--                    }-->
-<!--                });-->
-<!--            }-->
-<!--        });-->
-<!--</script>-->

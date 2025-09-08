@@ -9,27 +9,29 @@
     <p><strong>정산 예정금액:</strong> <span th:text="${#numbers.formatInteger(detail.adjust_money, 0, 'COMMA')} + ' 원'"></span></p>
 </fieldset>
 
-<form id="adjustCompleteForm" style="margin-top: 20px;">
+<form id="adjustCompleteForm" style="margin-top: 20px;" th:data-max-amount="${detail.adjust_money}">
     <input type="hidden" name="request_num" th:value="${detail.request_num}">
     <input type="hidden" name="member_num" th:value="${detail.member_num}">
 
     <fieldset style="border:1px solid #ddd; padding:15px;">
         <legend>정산 처리</legend>
-        <p>
-            <label for="complete_adjust">정산금액:</label>
-            <input type="number" id="complete_adjust" name="complete_adjust"
-                   th:value="${detail.complete_adjust}"> 원
-        </p>
+        <div class="form-group">
+            <label for="display_complete_adjust">정산금액</label>
+            <input type="text" id="display_complete_adjust" class="form-control"
+                   th:value="${detail.complete_adjust != null ? #numbers.formatInteger(detail.complete_adjust, 0, 'COMMA') : ''}"
+                   th:disabled="${isAlreadyCompleted}">
+            <input type="hidden" id="complete_adjust" name="complete_adjust" th:value="${detail.complete_adjust}">
+        </div>
         <p>
             <label for="deposit_date">입금일:</label>
             <input type="date" id="deposit_date" name="deposit_date"
-                   th:value="${detail.deposit_date}">
+                   th:value="${detail.deposit_date}" th:disabled="${isAlreadyCompleted}">
         </p>
     </fieldset>
 
     <div style="margin-top: 20px; text-align: center;">
         <button type="button" id="backBtn">목록</button>
-        <button type="submit">정산 등록</button>
+        <button type="submit" th:disabled="${isAlreadyCompleted}">정산 등록</button>
     </div>
 </form>
 
@@ -37,6 +39,32 @@
     //유효성검사
     $(function() {
         const $form = $('#adjustCompleteForm');
+
+        const maxAdjustAmount = parseInt($form.data('max-amount'), 10) || 0;
+        const $displayInput = $('#display_complete_adjust');
+        const $hiddenInput = $('#complete_adjust');
+
+        // 사용자가 보는 input에만 이벤트를 바인딩합니다.
+        $displayInput.on('input', function() {
+            let rawValue = $(this).val().replace(/,/g, '');
+            let currentAmount = parseInt(rawValue, 10) || 0;
+
+            if (currentAmount > maxAdjustAmount) {
+                alert('정산금액은 정산 예정금액(' + maxAdjustAmount.toLocaleString() + '원)을 초과할 수 없습니다.');
+                $displayInput.val(maxAdjustAmount.toLocaleString());
+                $hiddenInput.val(maxAdjustAmount);
+            } else {
+                $displayInput.val(currentAmount.toLocaleString());
+                $hiddenInput.val(currentAmount);
+            }
+            validateForm();
+        });
+
+        const initialValue = $hiddenInput.val();
+        if(initialValue) {
+            $displayInput.val(parseInt(initialValue, 10).toLocaleString());
+        }
+
         const $requiredFields = $form.find('#complete_adjust, #deposit_date');
         const $submitButton = $form.find('button[type="submit"]');
 

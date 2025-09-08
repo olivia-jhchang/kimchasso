@@ -12,10 +12,8 @@
 
         <select id="yearSelectAdjust" name="year"></select> 년
         <select id="quarterSelectAdjust" name="quarter">
-            <option value="1">1분기</option>
-            <option value="2">2분기</option>
-            <option value="3">3분기</option>
-            <option value="4">4분기</option>
+            <option value="1">상반기</option>
+            <option value="2">하반기</option>
         </select> <br>
 
         <p>업체명</p>
@@ -23,6 +21,10 @@
 
         <p>사업자등록번호</p>
         <input type="text" id="company_num_adjust" name="company_num" th:value="*{company_num}" maxlength="13" placeholder="숫자만 입력"> <br>
+
+        <p>정산 희망 금액</p>
+        <input type="number" id="adjust_money" name="adjust_money" th:value="*{adjust_money}" placeholder="숫자만 입력"> 원<br>
+        <small id="remaining-voucher-info" style="color: blue;"></small>
 
         <p>증명서류</p>
         <p>정산 신청 관련 증빙자료를 zip 파일로 등록해주세요. <br>
@@ -73,24 +75,80 @@
         <input type="button" id="btnSaveAdjust" data-popup="adjust" value="수정하기">
     </form>
 
-    <script>
+    <script th:inline="javascript">
         $(function(){
-            const yearSelect = document.getElementById("yearSelectAdjust");
-            const currentYear = new Date().getFullYear();
+            let remainingAmount = 0;
+            let availableAmountForValidation = 0;
+            const currentPeriod = /*[[${request.app_period}]]*/ '2023/1';
+            const [currentYear, currentQuarter] = currentPeriod.split('/');
+            const $displayInput = $('#display_adjust_money');
+            const $hiddenInput = $('#adjust_money');
 
-            for (let i = 0; i < 10; i++) {
-                const year = currentYear + i;
+            const yearSelect = document.getElementById("yearSelectAdjust");
+            const requestYear = new Date().getFullYear();
+
+            for (let i = 0; i < 4; i++) {
+                const year = requestYear + i;
                 const option = document.createElement("option");
                 option.value = year;
                 option.textContent = year;
                 yearSelect.appendChild(option);
             }
+            // Set selected period from model
+            $('#yearSelectAdjust').val(currentYear);
+            $('#quarterSelectAdjust').val(currentQuarter);
 
-            yearSelect.value = currentYear;
+
+            function fetchRemainingAmount() {
+                const period = `${$('#yearSelectAdjust').val()}/${$('#quarterSelectAdjust').val()}`;
+                $.ajax({
+                    url: `/request/status?period=${period}`,
+                    type: 'GET',
+                    success: function(data) {
+                        if (data) {
+                            const format = (num) => (num || 0).toLocaleString();
+                            const currentAdjustAmount = parseInt(/*[[${request.adjust_money}]]*/ '0', 10) || 0;
+
+                            const totalRemaining = (data.individual_limit || 0) - (data.completed_amount || 0);
+                            const availableAmount = data.remaining_voucher_amount || 0;
+                            const pendingAmount = data.applied_voucher_amount || 0;
+
+                            availableAmountForValidation = availableAmount + currentAdjustAmount;
+
+                            const displayText = `* 잔여 바우처 금액: ${format(totalRemaining)}원 (사용가능: ${format(availableAmountForValidation)}원 / 보류: ${format(pendingAmount - currentAdjustAmount)}원)`;
+                            $('#remaining-voucher-info').text(displayText);
+                        } else {
+                            availableAmountForValidation = 0;
+                            $('#remaining-voucher-info').text('* 잔여 바우처 정보를 가져올 수 없습니다.');
+                        }
+                    },
+                    error: function() {
+                        availableAmountForValidation = 0;
+                        $('#remaining-voucher-info').text('* 잔여 바우처 정보를 가져오는데 실패했습니다.');
+                    }
+                });
+            }
+
+            $('#yearSelectAdjust, #quarterSelectAdjust').on('change', fetchRemainingAmount);
+
+            $displayInput.on('input', function() {
+                let rawValue = $(this).val().replace(/,/g, '');
+                let requestedAmount = parseInt(rawValue, 10) || 0;
+
+                if (requestedAmount > availableAmountForValidation) {
+                    alert(`사용 가능 금액(${availableAmountForValidation.toLocaleString()}원)을 초과할 수 없습니다.`);
+                    $displayInput.val(availableAmountForValidation.toLocaleString());
+                    $hiddenInput.val(availableAmountForValidation);
+                } else {
+                    $displayInput.val(requestedAmount.toLocaleString());
+                    $hiddenInput.val(requestedAmount);
+                }
+            });
 
             const $requiredFields = $(
                 '#company_name_adjust, ' +
                 '#company_num_adjust, ' +
+                '#adjust_money,' +
                 'input[name="support_docs"], ' +
                 'input[name="supply_docs"]'
             );
@@ -99,7 +157,7 @@
             function validateForm() {
                 let allFilled = true;
 
-                if (!$('#company_name_adjust').val() || !$('#company_num_adjust').val()) {
+                if (!$('#company_name_adjust').val() || !$('#company_num_adjust').val() || !$('#adjust_money').val()) {
                     allFilled = false;
                 }
 
@@ -153,6 +211,7 @@
 
                 $(this).val(formattedValue);
             });
+            fetchRemainingAmount();
         });
     </script>
 </div>

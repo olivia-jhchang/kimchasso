@@ -62,7 +62,6 @@
         <th>업체명</th>
         <th>사업자등록번호</th>
         <th>상태(날짜)</th>
-        <th>지원금액(원)</th>
     </tr>
     <tr th:each="KcRequest: ${KcRequestList}"
         class="detail-link"
@@ -74,7 +73,6 @@
         <td th:text="${KcRequest.company_name}"></td>
         <td th:text="${KcRequest.company_num}"></td>
         <td th:text="${KcRequest.status_updatedate}"></td>
-        <td th:text="${#numbers.formatInteger(KcRequest.supply_money, 0, 'COMMA')}"></td>
     </tr>
 </table>
 <div class="pagination">

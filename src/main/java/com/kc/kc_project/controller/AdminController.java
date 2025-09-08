@@ -12,6 +12,7 @@ import com.kc.kc_project.dto.KcInfoDTO;
 import com.kc.kc_project.service.KcRequestService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -24,6 +25,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 @Controller
@@ -71,43 +73,38 @@ public class AdminController {
                 List<VoucherStatusDTO> statusList = voucherStatusService.findAllStatusWithScheduledAmount();
                 model.addAttribute("statusList", statusList);
 
-                // 기간별 정산 내역 조회 (페이징 포함)
-                if (pageRequestDTO.getPage() <= 0) pageRequestDTO.setPage(1);
-                if (pageRequestDTO.getSize() <= 0) pageRequestDTO.setSize(10);
+                List<KcInfoDTO> adjustStatusList = kcRequestService.findAdjustListForStatusPage(pageRequestDTO);
+                int totalStatusCount = kcRequestService.countAdjustListForStatusPage(pageRequestDTO);
+                addPagingAttributesToModel(model, pageRequestDTO, totalStatusCount, adjustStatusList, "adjustList");
 
-                List<KcInfoDTO> adjustList = kcRequestService.findAdjustListForStatusPage(pageRequestDTO);
-                int totalCount = kcRequestService.countAdjustListForStatusPage(pageRequestDTO);
-                int totalPages = (int) Math.ceil((double) totalCount / pageRequestDTO.getSize());
-                int start = Math.max(1, pageRequestDTO.getPage() - 5);
-                int end = Math.min(totalPages == 0 ? 1 : totalPages, pageRequestDTO.getPage() + 5);
-                List<Integer> pageNumbers = java.util.stream.IntStream.rangeClosed(start, end).boxed().toList();
-
-                model.addAttribute("adjustList", adjustList);
-                model.addAttribute("pageRequestDTO", pageRequestDTO);
-                model.addAttribute("pageNumbers", pageNumbers);
-                model.addAttribute("totalPages", totalPages);
-
+                addDynamicFilterAttributes(model, kcRequestService::findAdjustListForStatusPage);
                 return handleSpaRequest(request, "admin/option_voucher_status");
 
             case 2:
-                // 바우처 신청 관리 (검색 조건 포함)
-                addPagingAttributesToModel(model, pageRequestDTO,
-                        kcRequestService::searchVoucherList,
-                        kcRequestService::countSearchVoucherList);
+                // 바우처 신청 관리
+                List<KcInfoDTO> voucherList = kcRequestService.searchVoucherList(pageRequestDTO);
+                int totalVoucherCount = kcRequestService.countSearchVoucherList(pageRequestDTO);
+                addPagingAttributesToModel(model, pageRequestDTO, totalVoucherCount, voucherList, "voucherList");
+
+                addDynamicFilterAttributes(model, kcRequestService::searchVoucherList);
                 return handleSpaRequest(request, "admin/option_voucher_manage");
 
             case 3:
                 // 정산 신청 관리
-                addPagingAttributesToModel(model, pageRequestDTO,
-                        kcRequestService::searchAdjustList,
-                        kcRequestService::countSearchAdjustList);
+                List<KcInfoDTO> adjustList = kcRequestService.searchAdjustList(pageRequestDTO);
+                int totalAdjustCount = kcRequestService.countSearchAdjustList(pageRequestDTO);
+                addPagingAttributesToModel(model, pageRequestDTO, totalAdjustCount, adjustList, "voucherList");
+
+                addDynamicFilterAttributes(model, kcRequestService::searchAdjustList);
                 return handleSpaRequest(request, "admin/option_adjust_manage");
 
             case 4:
                 // 공급업체 관리
-                addBoardPagingAttributesToModel(model, pageRequestDTO,
-                        kcBoardService::searchSuppliers, // 새로 만들 메소드
-                        kcBoardService::countSuppliers);
+                List<KcBoardDTO> supplyList = kcBoardService.searchSuppliers(pageRequestDTO);
+                int totalSupplyCount = kcBoardService.countSuppliers(pageRequestDTO);
+                addPagingAttributesToModel(model, pageRequestDTO, totalSupplyCount, supplyList, "supplyList");
+
+                model.addAttribute("regionOptions", kcBoardService.getAllRegions());
                 return handleSpaRequest(request, "admin/option_supply_manage");
 
             default:
@@ -131,6 +128,11 @@ public class AdminController {
                 // 바우처현황 상세
                 KcInfoDTO voucherStatus = kcRequestService.findByIdVoucherAdjust(id);
                 model.addAttribute("detail", voucherStatus);
+
+                if ("E".equals(voucherStatus.getApprove_status())) {
+                    model.addAttribute("isAlreadyCompleted", true);
+                }
+
                 return handleSpaRequest(request, "admin/detail_voucher_status");
 
             case 2:
@@ -191,52 +193,35 @@ public class AdminController {
         }
     }
 
-    private void addPagingAttributesToModel(Model model, PageRequestDTO pageRequestDTO,
-                                            Function<PageRequestDTO, List<KcInfoDTO>> listFetcher,
-                                            Function<PageRequestDTO, Integer> countFetcher) {
-        // 1. 페이지 번호, 사이즈 기본값 설정
+    private void addPagingAttributesToModel(Model model, PageRequestDTO pageRequestDTO, int totalCount, List<?> list, String listName) {
         if (pageRequestDTO.getPage() <= 0) pageRequestDTO.setPage(1);
         if (pageRequestDTO.getSize() <= 0) pageRequestDTO.setSize(10);
 
-        log.info("[ADMIN] Listing params: {}", pageRequestDTO);
-
-        // 2. 파라미터로 받은 메소드를 실행하여 데이터와 카운트를 가져옴
-        List<KcInfoDTO> list = listFetcher.apply(pageRequestDTO);
-        int totalCount = countFetcher.apply(pageRequestDTO);
-
-        // 3. 페이징 계산 (공통 로직)
         int totalPages = (int) Math.ceil((double) totalCount / pageRequestDTO.getSize());
-        int start = Math.max(1, pageRequestDTO.getPage() - 5);
-        int end = Math.min(totalPages == 0 ? 1 : totalPages, pageRequestDTO.getPage() + 5);
-        List<Integer> pageNumbers = IntStream.rangeClosed(start, end).boxed().toList();
+        totalPages = Math.max(totalPages, 1); // 최소 1페이지 보장
+        int currentPage = pageRequestDTO.getPage();
 
-        log.info("[ADMIN] Listing result: count={}, pages={}", list.size(), totalPages);
+        // 페이지 블록 계산 (현재 페이지를 중심으로 앞뒤 2개씩, 총 5개)
+        int startPage = Math.max(1, currentPage - 2);
+        int endPage = Math.min(totalPages, currentPage + 2);
 
-        // 4. 모델에 데이터 추가 (공통 로직)
-        model.addAttribute("voucherList", list); // HTML에서는 voucherList라는 이름으로 공통 사용
+        // 페이지 블록 보정 로직 (항상 5개의 페이지 번호를 표시하도록 시도)
+        if (endPage - startPage < 4) {
+            if (startPage == 1) {
+                endPage = Math.min(totalPages, startPage + 4);
+            } else if (endPage == totalPages) {
+                startPage = Math.max(1, endPage - 4);
+            }
+        }
+
+        List<Integer> pageNumbers = IntStream.rangeClosed(startPage, endPage).boxed().collect(Collectors.toList());
+
+        model.addAttribute(listName, list);
         model.addAttribute("pageRequestDTO", pageRequestDTO);
         model.addAttribute("totalPages", totalPages);
         model.addAttribute("pageNumbers", pageNumbers);
-    }
-
-    private void addBoardPagingAttributesToModel(Model model, PageRequestDTO pageRequestDTO,
-                                                 Function<PageRequestDTO, List<KcBoardDTO>> listFetcher,
-                                                 Function<PageRequestDTO, Integer> countFetcher) {
-        if (pageRequestDTO.getPage() <= 0) pageRequestDTO.setPage(1);
-        if (pageRequestDTO.getSize() <= 0) pageRequestDTO.setSize(10);
-
-        List<KcBoardDTO> list = listFetcher.apply(pageRequestDTO);
-        int totalCount = countFetcher.apply(pageRequestDTO);
-
-        int totalPages = (int) Math.ceil((double) totalCount / pageRequestDTO.getSize());
-        int start = Math.max(1, pageRequestDTO.getPage() - 5);
-        int end = Math.min(totalPages == 0 ? 1 : totalPages, pageRequestDTO.getPage() + 5);
-        List<Integer> pageNumbers = IntStream.rangeClosed(start, end).boxed().toList();
-
-        model.addAttribute("supplyList", list); // HTML과 변수명 일치
-        model.addAttribute("pageRequestDTO", pageRequestDTO);
-        model.addAttribute("totalPages", totalPages);
-        model.addAttribute("pageNumbers", pageNumbers);
+        model.addAttribute("startPage", startPage);
+        model.addAttribute("endPage", endPage);
     }
 
     @PostMapping("/admin/supply/update")
@@ -262,35 +247,50 @@ public class AdminController {
     }
 
     // 신규 등록 처리 (직접 입력 방식) 아래는 엑셀
-    @PostMapping("/admin/supply/create")
+    @PostMapping(value = "/admin/supply/create", consumes = {"multipart/form-data"})
     @ResponseBody
-    public ResponseEntity<String> createSupply(@ModelAttribute KcBoardDTO dto, HttpSession session) {
+    public ResponseEntity<String> createSupply(@RequestParam(value = "company_name", required = false) String companyName,
+                                               @RequestParam(value = "company_num", required = false) String companyNum,
+                                               @RequestParam(value = "ceo_name", required = false) String ceoName,
+                                               @RequestParam(value = "manager_phone", required = false) String managerPhone,
+                                               @RequestParam(value = "email", required = false) String email,
+                                               @RequestParam(value = "phone_num", required = false) String phoneNum,
+                                               @RequestParam(value = "region", required = false) String region,
+                                               @RequestParam(value = "excelFile", required = false) MultipartFile excelFile,
+                                               HttpSession session) {
+
         String role = (String) session.getAttribute("role");
         if (role == null || !"ADMIN".equals(role)) {
             return ResponseEntity.status(403).body("권한이 없습니다.");
         }
-        try {
-            kcBoardService.createNewSupply(dto);
-            return ResponseEntity.ok("신규 공급업체가 등록되었습니다.");
-        } catch (Exception e) {
-            log.error("New supply creation failed", e);
-            return ResponseEntity.internalServerError().body("등록 중 오류가 발생했습니다.");
-        }
-    }
 
-    @PostMapping("/admin/supply/upload-excel")
-    @ResponseBody // 페이지 리다이렉트 대신 메시지를 직접 반환
-    public ResponseEntity<String> uploadExcel(@RequestParam("excelFile") MultipartFile file) {
-        //권한 체크
-        if (file.isEmpty()) {
-            return ResponseEntity.badRequest().body("엑셀 파일을 선택해주세요.");
-        }
+        // 엑셀 파일이 함께 전송되었는지 확인
         try {
-            int count = kcBoardService.registerSuppliersFromExcel(file);
-            return ResponseEntity.ok(count + "개의 공급업체가 성공적으로 등록되었습니다.");
+            if (excelFile != null && !excelFile.isEmpty()) {
+                int count = kcBoardService.registerSuppliersFromExcel(excelFile);
+                return ResponseEntity.ok(count + "개의 공급업체가 성공적으로 등록되었습니다.");
+            } else {
+                if (companyName == null || companyName.trim().isEmpty() ||
+                        companyNum == null || companyNum.trim().isEmpty()) {
+                    return ResponseEntity.badRequest().body("업체명과 사업자등록번호는 필수입니다.");
+                }
+
+                // 받은 파라미터로 DTO 객체를 직접 생성
+                KcBoardDTO dto = new KcBoardDTO();
+                dto.setCompany_name(companyName);
+                dto.setCompany_num(companyNum);
+                dto.setCeo_name(ceoName);
+                dto.setManager_phone(managerPhone);
+                dto.setEmail(email);
+                dto.setPhone_num(phoneNum);
+                dto.setRegion(region);
+
+                kcBoardService.createNewSupply(dto);
+                return ResponseEntity.ok("신규 공급업체가 등록되었습니다.");
+            }
         } catch (Exception e) {
-            log.error("Excel upload failed", e);
-            return ResponseEntity.internalServerError().body("엑셀 처리 중 오류가 발생했습니다: " + e.getMessage());
+            log.error("New supply creation/upload failed", e);
+            return ResponseEntity.internalServerError().body("등록 중 오류가 발생했습니다: " + e.getMessage());
         }
     }
 
@@ -362,10 +362,16 @@ public class AdminController {
     @PostMapping("/admin/adjust/excel/save")
     @ResponseBody
     public ResponseEntity<String> saveAdjustExcel(@RequestParam("excelFile") MultipartFile file,
-                                                  @RequestParam("app_period") String appPeriod) {
+                                                  @RequestParam("app_period") String appPeriod,
+                                                  HttpSession session) {
         try {
-            // KcRequestService에 새로 만들 메소드
-            int count = kcRequestService.saveAdjustExcel(file, appPeriod);
+            // 세션에서 현재 로그인한 관리자(사용자) 정보 가져오기
+            KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+            if (loginUser == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("로그인이 필요합니다.");
+            }
+            // 서비스의 저장 메서드 호출 시 member_num 전달
+            int count = kcRequestService.saveAdjustExcel(file, appPeriod, loginUser.getMember_num());
             return ResponseEntity.ok(count + "건의 정산 내역이 성공적으로 등록되었습니다.");
         } catch (Exception e) {
             log.error("Excel adjust save failed", e);
@@ -404,5 +410,13 @@ public class AdminController {
         String fileName = baseFileName + "_" + timestamp + ".xlsx";
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+    }
+
+    //동적필터를 위해 데이터 모델에 담아주는 헬퍼메소드
+    private void addDynamicFilterAttributes(Model model, Function<PageRequestDTO, List<KcInfoDTO>> listFetcher) {
+        List<KcInfoDTO> fullList = listFetcher.apply(new PageRequestDTO()); // 전체 목록 조회
+        model.addAttribute("regionOptions", fullList.stream().map(KcInfoDTO::getRegion).distinct().collect(Collectors.toList()));
+        model.addAttribute("supplierOptions", fullList.stream().map(KcInfoDTO::getCompany_name).distinct().collect(Collectors.toList()));
+        model.addAttribute("restaurantOptions", fullList.stream().map(KcInfoDTO::getRestauran_name).distinct().collect(Collectors.toList()));
     }
 }

@@ -19,37 +19,41 @@
 
     <div>
         <h4>기간별 정산 현황</h4>
-        <div style="margin-bottom: 20px;">
-            <a href="/admin/adjust/excel-upload" id="excel-upload-btn" style="padding: 8px 15px; text-decoration: none; border-radius: 5px;">
-                엑셀 일괄 등록
-            </a>
-        </div>
         <form id="searchForm" style="margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
             <div>
                 <label>기간:</label>
-                <input type="date" name="startDate" th:value="${pageRequestDTO.startDate}"> ~
-                <input type="date" name="endDate" th:value="${pageRequestDTO.endDate}">
+                <select name="app_period" class="select2-basic">
+                    <option value="">전체</option>
+                </select>
             </div>
             <div>
                 <label>지역:</label>
-                <label><input type="checkbox" name="regions" value="서울" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '서울')}"> 서울</label>
-                <label><input type="checkbox" name="regions" value="경기" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '경기')}"> 경기</label>
-                <label><input type="checkbox" name="regions" value="강원" th:checked="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, '강원')}"> 강원</label>
+                <select name="regions" class="select2-multiple" multiple="multiple" style="width: 200px;">
+                    <option th:each="region : ${regionOptions}" th:value="${region}" th:text="${region}"
+                            th:selected="${pageRequestDTO.regions != null and #lists.contains(pageRequestDTO.regions, region)}"></option>
+                </select>
             </div>
             <div>
-                <select name="searchType">
-                    <option value="">--검색항목--</option>
-                    <option value="company_name" th:selected="${pageRequestDTO.searchType == 'company_name'}">공급업체명</option>
-                    <option value="restauran_name" th:selected="${pageRequestDTO.searchType == 'restauran_name'}">외식업체명</option>
+                <label>공급업체:</label>
+                <select name="company_name" class="select2-searchable" style="width: 200px;">
+                    <option value="">전체</option>
+                    <option th:each="supplier : ${supplierOptions}" th:value="${supplier}" th:text="${supplier}"
+                            th:selected="${pageRequestDTO.company_name == supplier}"></option>
                 </select>
-                <input type="text" name="keyword" th:value="${pageRequestDTO.keyword}" placeholder="검색어 입력">
             </div>
-            <div class="radio-group">
+            <div>
+                <label>외식업체:</label>
+                <select name="restauran_names" class="select2-multiple-searchable" multiple="multiple" style="width: 200px;">
+                    <option th:each="restaurant : ${restaurantOptions}" th:value="${restaurant}" th:text="${restaurant}"
+                            th:selected="${pageRequestDTO.restauran_names != null and #lists.contains(pageRequestDTO.restauran_names, restaurant)}"></option>
+                </select>
+            </div>
+            <div class="checkbox-group">
                 <label>상태:</label>
-                <label><input type="radio" name="approve_status" value="" th:checked="${#strings.isEmpty(pageRequestDTO.approve_status)}"> 전체</label>
-                <label><input type="radio" name="approve_status" value="Y" th:checked="${pageRequestDTO.approve_status == 'Y'}"> 승인</label>
-                <label><input type="radio" name="approve_status" value="E" th:checked="${pageRequestDTO.approve_status == 'E'}"> 정산</label>
+                <label><input type="checkbox" name="approve_status" value="Y" th:checked="${pageRequestDTO.approve_status == 'Y'}"> 승인</label>
+                <label><input type="checkbox" name="approve_status" value="E" th:checked="${pageRequestDTO.approve_status == 'E'}"> 정산</label>
             </div>
+
             <button type="submit">조회</button>
         </form>
 
@@ -95,11 +99,14 @@
         </table>
 
         <div class="pagination" style="text-align: center; margin-top: 20px;">
-        <span th:each="p : ${pageNumbers}">
-            <a th:href="@{/admin/option/1(page=${p}, startDate=${pageRequestDTO.startDate}, endDate=${pageRequestDTO.endDate}, searchType=${pageRequestDTO.searchType}, keyword=${pageRequestDTO.keyword}, approve_status=${pageRequestDTO.approve_status})}">
-                [<span th:text="${p}"></span>]
-            </a>
+            <a th:if="${startPage > 1}"
+               th:href="@{/admin/option/1(page=${startPage - 1}, size=${pageRequestDTO.size}, app_period=${pageRequestDTO.app_period}, regions=${pageRequestDTO.regions}, company_name=${pageRequestDTO.company_name}, restauran_names=${pageRequestDTO.restauran_names}, approve_status=${pageRequestDTO.approve_status})}">이전</a>
+            <span th:each="p : ${pageNumbers}">
+        <a th:href="@{/admin/option/1(page=${p}, size=${pageRequestDTO.size}, app_period=${pageRequestDTO.app_period}, regions=${pageRequestDTO.regions}, company_name=${pageRequestDTO.company_name}, restauran_names=${pageRequestDTO.restauran_names}, approve_status=${pageRequestDTO.approve_status})}"
+           th:text="${p}" th:classappend="${p == pageRequestDTO.page} ? 'active' : ''"></a>
         </span>
+            <a th:if="${endPage < totalPages}"
+               th:href="@{/admin/option/1(page=${endPage + 1}, size=${pageRequestDTO.size}, app_period=${pageRequestDTO.app_period}, regions=${pageRequestDTO.regions}, company_name=${pageRequestDTO.company_name}, restauran_names=${pageRequestDTO.restauran_names}, approve_status=${pageRequestDTO.approve_status})}">다음</a>
         </div>
     </div>
 </div>
@@ -123,26 +130,39 @@
         function populateMainSelect() {
             const $select = $('#period-select');
             $select.empty();
-            if (!statusData || statusData.length === 0) {
-                $select.append('<option>데이터 없음</option>');
-                return;
+            const currentYear = new Date().getFullYear();
+            const currentMonth = new Date().getMonth() + 1;
+            const currentQuarter = (currentMonth <= 6) ? 1 : 2;
+
+            for (let y = currentYear + 1; y >= currentYear - 3; y--) {
+                for (let q = 2; q >= 1; q--) {
+                    const periodValue = `${y}/${q}`;
+                    const periodText = `${y}년 ${(q === 1) ? '상반기' : '하반기'}`;
+                    $select.append(`<option value="${periodValue}">${periodText}</option>`);
+                }
             }
-            statusData.forEach(status => {
-                const periodText = status.app_period.replace('/', '년 ') + '분기';
-                $select.append(`<option value="${status.app_period}">${periodText}</option>`);
-            });
+            $select.val(`${currentYear}/${currentQuarter}`);
         }
 
         function displayStatus(appPeriod) {
-            const data = statusData.find(s => s.app_period === appPeriod);
-            if (!data) return;
-
-            const format = (num) => (num || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-
-            $('#display-total-budget').text(format(data.total_budget));
-            $('#display-scheduled-amount').text(format(data.scheduled_amount));
-            $('#display-completed-amount').text(format(data.completed_amount));
-            $('#display-individual-limit').text(format(data.individual_limit));
+            $.ajax({
+                url: `/admin/status/api/data?period=${appPeriod}`,
+                type: 'GET',
+                success: function(data) {
+                    const format = (num) => (num || 0).toLocaleString();
+                    if (data) {
+                        $('#display-total-budget').text(format(data.total_budget));
+                        $('#display-scheduled-amount').text(format(data.scheduled_amount));
+                        $('#display-completed-amount').text(format(data.completed_amount));
+                        $('#display-individual-limit').text(format(data.individual_limit));
+                    } else {
+                        $('#display-total-budget, #display-scheduled-amount, #display-completed-amount, #display-individual-limit').text('0');
+                    }
+                },
+                error: function() {
+                    $('#display-total-budget, #display-scheduled-amount, #display-completed-amount, #display-individual-limit').text('정보 없음');
+                }
+            });
         }
 
         //이벤트 핸들러
@@ -157,10 +177,60 @@
         //엑셀 다운로드 버튼
         $(document).off('click.adminExcelDownload').on('click.adminExcelDownload', '#admin-content .excel-download-btn', function() {
             const targetUrl = $(this).data('target-url');
-            const searchParams = $('#admin-content #searchForm').serialize(); // 현재 검색 조건 가져오기
-
-            // 다운로드 실행
+            const searchParams = $('#admin-content #searchForm').serialize();
             window.location.href = targetUrl + '?' + searchParams;
         });
+
+        //select2
+        $('.select2-basic').select2();
+        $('.select2-multiple').select2({ placeholder: "지역 선택", allowClear: true });
+        $('.select2-searchable').select2({ placeholder: "공급업체 검색/선택", allowClear: true });
+        $('.select2-multiple-searchable').select2({ placeholder: "외식업체 검색/선택", allowClear: true });
+
+        // 기간 선택 옵션 동적 생성
+        const $periodSelect = $('select[name="app_period"]');
+        const currentYear = new Date().getFullYear();
+        for (let y = currentYear + 2; y >= currentYear - 2; y--) {
+            $periodSelect.append(new Option(`${y}년 하반기`, `${y}/2`));
+            $periodSelect.append(new Option(`${y}년 상반기`, `${y}/1`));
+        }
+        $periodSelect.val(/*[[${pageRequestDTO.app_period}]]*/ '');
+
+        function setupSelect2WithSelectAll(selector) {
+            const $select = $(selector);
+            $select.select2({
+                placeholder: $select.data('placeholder') || "항목을 선택하세요",
+                allowClear: true
+            }).on("select2:open", function () {
+                // 버튼이 이미 있다면 다시 추가하지 않음
+                if ($('.select2-results__options').prev('.select2-select-all-buttons').length > 0) {
+                    return;
+                }
+
+                // 버튼 컨테이너 추가
+                const buttons = $('<div class="select2-select-all-buttons" style="padding: 5px; text-align: right;">' +
+                    '<button class="btn btn-sm btn-default select-all">전체 선택</button> ' +
+                    '<button class="btn btn-sm btn-default deselect-all">전체 해제</button>' +
+                    '</div>');
+
+                $('.select2-results__options').before(buttons);
+
+                // 전체 선택 버튼 클릭 이벤트
+                $('.select-all').on('click', function() {
+                    $select.find('option').prop('selected', true).trigger('change');
+                    $select.select2('close');
+                });
+
+                // 전체 해제 버튼 클릭 이벤트
+                $('.deselect-all').on('click', function() {
+                    $select.find('option').prop('selected', false).trigger('change');
+                    $select.select2('close');
+                });
+            });
+        }
+
+        setupSelect2WithSelectAll('select[name="regions"]');
+        setupSelect2WithSelectAll('select[name="restauran_names"]');
+        // --- 기능 추가 끝 ---
     })(jQuery);
 </script>

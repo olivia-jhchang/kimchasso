@@ -92,7 +92,7 @@ public class KcRepository {
 
     //가입 확인로직 수행시 kc_member 테이블에서 승인상태를 확인
     public KcBoardDTO findCompanyForRegistration(KcBoardDTO dto) {
-         return sql.selectOne("KcLogin.findCompanyForRegistration", dto);
+        return sql.selectOne("KcLogin.findCompanyForRegistration", dto);
     }
 
     public List<KcBoardDTO> search(PageRequestDTO req) {
@@ -149,7 +149,7 @@ public class KcRepository {
     }
 
     //정산
-    public void saveVoucherAdjust(KcInfoSaveDTO kcInfoDTO, byte[] supportDocs, byte[] supplyDocs) {
+    public void saveVoucherAdjust(KcInfoSaveDTO kcInfoDTO, byte[] supportDocs, byte[] supplyDocs, String region) {
         Map<String, Object> param = new HashMap<>();
         param.put("support_docs", supportDocs);
         param.put("supply_docs", supplyDocs);
@@ -159,7 +159,13 @@ public class KcRepository {
         param.put("app_period", kcInfoDTO.getApp_period());
         param.put("originalFilename", kcInfoDTO.getOriginalFilename());
         param.put("supplyOriginalFilename", kcInfoDTO.getSupplyOriginalFilename());
+        param.put("adjust_money", kcInfoDTO.getAdjust_money());
+        param.put("region", region);
         sql.insert("KcVoucher.saveAdjust", param);
+    }
+
+    public String findRegionByVoucherInfo(KcInfoSaveDTO dto) {
+        return sql.selectOne("KcVoucher.findRegionByVoucherInfo", dto);
     }
 
     public KcInfoDTO findByIdVoucherAdjust(Long request_num){
@@ -172,7 +178,7 @@ public class KcRepository {
         param.put("company_num", kcInfoDTO.getCompany_num());
         param.put("company_name", kcInfoDTO.getCompany_name());
         param.put("app_period", kcInfoDTO.getApp_period());
-
+        param.put("adjust_money", kcInfoDTO.getAdjust_money());
         if (supportDocs != null) {
             param.put("support_docs", supportDocs);
             param.put("originalFilename", kcInfoDTO.getOriginalFilename());
@@ -378,5 +384,50 @@ public class KcRepository {
     }
     public List<KcInfoDTO> findAllMyAdjustForExcel(Long memberNum) {
         return sql.selectList("KcVoucher.findAllMyAdjustForExcel", memberNum);
+    }
+
+    //바우쳐 승인 유효성 check
+    public Long sumAppliedAmountByUserAndPeriod(Long memberNum, String period) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("memberNum", memberNum);
+        params.put("appPeriod", period);
+        Long result = sql.selectOne("KcVoucher.sumAppliedAmountByUserAndPeriod", params);
+        return result != null ? result : 0L;
+    }
+
+    public Long sumCompletedAmountByUserAndPeriod(Long memberNum, String period) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("memberNum", memberNum);
+        params.put("appPeriod", period);
+        Long result = sql.selectOne("KcVoucher.sumCompletedAmountByUserAndPeriod", params);
+        return result != null ? result : 0L;
+    }
+
+    public Long sumAllCompletedAmountForMember(Long memberNum) {
+        Long result = sql.selectOne("KcVoucher.sumAllCompletedAmountForMember", memberNum);
+        return result != null ? result : 0L;
+    }
+
+    public void updateMemberTempTotalAmount(Long memberNum, Long totalAmount) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("memberNum", memberNum);
+        params.put("totalAmount", totalAmount);
+        sql.update("KcBoard.updateMemberTempTotalAmount", params);
+    }
+
+    public List<KcInfoDTO> findApprovedVouchersByUserAndPeriod(Long memberNum, String appPeriod) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("memberNum", memberNum);
+        params.put("appPeriod", appPeriod);
+        return sql.selectList("KcVoucher.findApprovedVouchersByUserAndPeriod", params);
+    }
+
+    public boolean isVoucherApproved(KcInfoSaveDTO dto) {
+        Integer count = sql.selectOne("KcVoucher.countApprovedVoucher", dto);
+        return count != null && count > 0;
+    }
+
+    public List<String> findAllRegions() {
+        return sql.selectList("KcBoard.findAllRegions");
     }
 }
