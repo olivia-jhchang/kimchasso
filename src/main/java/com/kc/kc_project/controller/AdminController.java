@@ -1,5 +1,6 @@
 package com.kc.kc_project.controller;
 
+import com.kc.kc_project.aop.PreventDuplicateSubmission;
 import com.kc.kc_project.dto.KcBoardDTO;
 import com.kc.kc_project.dto.PageRequestDTO;
 import com.kc.kc_project.dto.VoucherStatusDTO;
@@ -249,6 +250,7 @@ public class AdminController {
     // 신규 등록 처리 (직접 입력 방식) 아래는 엑셀
     @PostMapping(value = "/admin/supply/create", consumes = {"multipart/form-data"})
     @ResponseBody
+    @PreventDuplicateSubmission
     public ResponseEntity<String> createSupply(@RequestParam(value = "company_name", required = false) String companyName,
                                                @RequestParam(value = "company_num", required = false) String companyNum,
                                                @RequestParam(value = "ceo_name", required = false) String ceoName,
@@ -297,6 +299,7 @@ public class AdminController {
     //바우처 현황 분기별 설정
     @PostMapping("/admin/status/create")
     @ResponseBody
+    @PreventDuplicateSubmission
     public ResponseEntity<String> createStatus(@RequestBody VoucherStatusDTO dto) {
         try {
             voucherStatusService.createStatus(dto);
@@ -361,6 +364,7 @@ public class AdminController {
 
     @PostMapping("/admin/adjust/excel/save")
     @ResponseBody
+    @PreventDuplicateSubmission
     public ResponseEntity<String> saveAdjustExcel(@RequestParam("excelFile") MultipartFile file,
                                                   @RequestParam("app_period") String appPeriod,
                                                   HttpSession session) {

@@ -1,5 +1,6 @@
 package com.kc.kc_project.controller;
 
+import com.kc.kc_project.aop.PreventDuplicateSubmission;
 import com.kc.kc_project.dto.KcBoardDTO;
 import com.kc.kc_project.service.KcLoginService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -63,6 +64,7 @@ public class KcLoginController {
 
     @PostMapping("/register")
     @ResponseBody
+    @PreventDuplicateSubmission
     public Map<String, Object> register(@RequestBody KcBoardDTO dto){
         Map<String, Object> res = new HashMap<>();
 

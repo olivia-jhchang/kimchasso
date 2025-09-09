@@ -51,6 +51,7 @@
     if (/*[[${session.loginUser}]]*/ null != null) {
 
         (function($) {
+            let popupContext = {}; // 팝업 컨텍스트 변수
             const $customerContent = $('#customer-content');
             const $customerNavForm = $('.customer-nav-form');
 
@@ -62,12 +63,16 @@
                 $customerContent.load(url);
             }
 
+            // --- 이벤트 핸들러 등록 ---
+
+            // 탭 변경
             $customerNavForm.on('change', 'input[name="customer_option"]', function() {
                 const option = $(this).val();
                 const url = '/customer/' + option;
                 loadCustomerContent(url);
             });
 
+            // 페이지 이동 링크 및 행 클릭 처리 (이벤트 위임)
             $customerContent.on('click', 'a.cs-link, .clickable-row', function(e) {
                 e.preventDefault();
                 const url = $(this).hasClass('clickable-row') ? $(this).data('href') : $(this).attr('href');
@@ -76,22 +81,82 @@
                 }
             });
 
+            // 팝업을 띄우는 버튼 기능 (수정/삭제/목록)
+            $customerContent.on('click', '#backBtn, #cancelBtn, #deleteNoticeBtn, #deleteFaqBtn, #deleteArchiveBtn', function(e) {
+                e.stopPropagation();
+                const buttonId = $(this).attr('id');
+
+                if (buttonId === 'backBtn' || buttonId === 'cancelBtn') {
+                    popupContext.boardType = $(this).data('board-type');
+                    $("#cs-popup-return, #popup-overlay").show();
+                } else if (buttonId.startsWith('delete')) {
+                    popupContext.boardNum = $(this).data('id');
+                    popupContext.boardType = $(this).data('board-type');
+                    $("#cs-popup-delete, #popup-overlay").show();
+                }
+            });
+
+            // 수정 폼 '제출(submit)' 시 -> 팝업 띄우기
+            $customerContent.on('submit', '#modifyNoticeForm, #modifyFaqForm, #modifyArchiveForm', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $("#cs-popup-update, #popup-overlay").show();
+            });
+
+            // 팝업의 확인/삭제/취소 등 버튼 클릭 이벤트 (전역)
+            $(document).off('click.csPopup').on('click.csPopup', '.cs-popup-confirm, .cs-popup-close, #popup-overlay', function(e) {
+                if ($customerContent.length === 0) return;
+                e.stopPropagation();
+                const action = $(this).data('action');
+
+                if (action === 'return') {
+                    if (popupContext.boardType) {
+                        loadCustomerContent(`/customer/${popupContext.boardType}`);
+                    }
+                } else if (action === 'delete') {
+                    const deleteUrl = '/customer/' + popupContext.boardType + '/' + popupContext.boardNum;
+                    const returnUrl = '/customer/' + popupContext.boardType;
+                    $.ajax({
+                        type: 'DELETE', url: deleteUrl,
+                        success: (res) => { alert(res); loadCustomerContent(returnUrl); },
+                        error: (xhr) => { alert('삭제 실패: ' + xhr.responseText); }
+                    });
+                } else if (action === 'update') {
+                    const $form = $customerContent.find('#modifyNoticeForm, #modifyFaqForm, #modifyArchiveForm').filter(':visible');
+                    let boardType = 'notice';
+                    const formId = $form.attr('id');
+                    if (formId.includes('Faq')) boardType = 'faq';
+                    if (formId.includes('Archive')) boardType = 'archive';
+
+                    const formData = new FormData($form[0]);
+                    const boardNum = formData.get('board_num');
+                    const updateUrl = '/customer/' + boardType + '/update';
+                    const detailUrl = `/customer/${boardType}/` + boardNum;
+
+                    $.ajax({
+                        type: 'POST', url: updateUrl, data: formData,
+                        processData: false, contentType: false,
+                        success: (res) => { alert(res); loadCustomerContent(detailUrl); },
+                        error: (xhr) => { alert('수정 실패: ' + xhr.responseText); }
+                    });
+                }
+
+                $(".popup-wrap, #popup-overlay").hide();
+                popupContext = {}; // 컨텍스트 초기화
+            });
+
+            // --- 페이지 초기화 ---
             function initializePage() {
                 const path = location.pathname;
-                let option = 'notice'; // 기본값
+                let option = 'notice';
                 const pathSegments = path.split('/').filter(p => p);
-
-                // URL이 /customer/faq 처럼 특정 탭을 가리키면 해당 탭을, 아니면 기본값(notice)을 사용
                 if (path.startsWith('/customer/') && pathSegments.length > 1) {
                     option = pathSegments[1];
                 }
-
-                // 해당 라디오 버튼을 체크하고 초기 콘텐츠 로드
                 $customerNavForm.find('input[name="customer_option"][value="' + option + '"]').prop('checked', true);
-                loadCustomerContent('/customer/' + option, false); // pushState는 false로 하여 history 중복 방지
+                loadCustomerContent('/customer/' + option, false);
             }
 
-            // 페이지 초기화 함수 실행
             initializePage();
 
         })(jQuery);

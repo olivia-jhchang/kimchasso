@@ -1,5 +1,6 @@
 package com.kc.kc_project.controller;
 
+import com.kc.kc_project.aop.PreventDuplicateSubmission;
 import com.kc.kc_project.dto.KcBoardDTO;
 import com.kc.kc_project.dto.NoticeDTO;
 import com.kc.kc_project.dto.NoticeFileDTO;
@@ -418,6 +419,7 @@ public class CustomerController {
     private final EmailService emailService;
     @PostMapping("/inquiry/send")
     @ResponseBody
+    @PreventDuplicateSubmission
     public ResponseEntity<String> sendInquiry(
             @RequestParam("author") String author,
             @RequestParam("fromEmail") String fromEmail,

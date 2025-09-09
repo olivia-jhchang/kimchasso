@@ -1,5 +1,6 @@
 package com.kc.kc_project.controller;
 
+import com.kc.kc_project.aop.PreventDuplicateSubmission;
 import com.kc.kc_project.dto.KcBoardDTO;
 import com.kc.kc_project.dto.KcInfoDTO;
 import com.kc.kc_project.dto.KcInfoSaveDTO;
@@ -66,6 +67,7 @@ public class KcRequestController {
 
     @PostMapping("/save")
     @ResponseBody
+    @PreventDuplicateSubmission
     public Map<String, Object> save(KcInfoSaveDTO kcInfoSaveDTO,
                                     @RequestParam("support_docs") MultipartFile supportDocs) {
         Map<String, Object> res = new HashMap<>();
@@ -176,6 +178,7 @@ public class KcRequestController {
 
     @PostMapping("/save_adjust")
     @ResponseBody
+    @PreventDuplicateSubmission
     public Map<String, Object> saveAdjust(KcInfoSaveDTO kcInfoSaveDTO,
                                           @RequestParam("support_docs") MultipartFile supportDocs,
                                           @RequestParam("supply_docs") MultipartFile supplyDocs) {

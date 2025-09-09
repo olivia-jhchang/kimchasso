@@ -4,13 +4,13 @@ $(function() {
     $(function() {
         initFullpage();
 
-        $("header a").on("click", function (e) {
+        $("header a").off('click').on("click", function (e) {
             e.preventDefault();
             let page = $(this).data("page");
 
             if (page === "mypage") {
                 const memberNum = $("#mypage").data("member-num");
-                page = page + "/" + memberNum;
+                page = page + "/" + smemberNum;
             }
 
             if (page === "") {
@@ -65,7 +65,7 @@ $(function() {
     });
 });
 
-$(document).on("click", "#logout", function(e){
+$(document).off('click').on("click", "#logout", function(e){
     e.preventDefault();
     e.stopImmediatePropagation();
 
