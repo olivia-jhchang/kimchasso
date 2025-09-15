@@ -22,9 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -125,16 +123,16 @@ public class AdminController {
         }
 
         switch (option) {
-            case 1:
-                // 바우처현황 상세
-                KcInfoDTO voucherStatus = kcRequestService.findByIdVoucherAdjust(id);
-                model.addAttribute("detail", voucherStatus);
-
-                if ("E".equals(voucherStatus.getApprove_status())) {
-                    model.addAttribute("isAlreadyCompleted", true);
-                }
-
-                return handleSpaRequest(request, "admin/detail_voucher_status");
+//            case 1:
+//                // 바우처현황 상세
+//                KcInfoDTO voucherStatus = kcRequestService.findByIdVoucherAdjust(id);
+//                model.addAttribute("detail", voucherStatus);
+//
+//                if ("E".equals(voucherStatus.getApprove_status())) {
+//                    model.addAttribute("isAlreadyCompleted", true);
+//                }
+//
+//                return handleSpaRequest(request, "admin/detail_voucher_status");
 
             case 2:
                 // 바우처 신청 상세
@@ -145,6 +143,21 @@ public class AdminController {
             case 3:
                 // 정산 신청 상세
                 KcInfoDTO adjust = kcRequestService.findByIdVoucherAdjust(id);
+                if (adjust != null) {
+                    // 연간 최대 사용량 조회
+                    String kimchiUseLimit = kcRequestService.getKimchiUseLimit();
+                    model.addAttribute("kimchiUseLimit", kimchiUseLimit);
+
+                    // 김치 단가 조회
+                    VoucherStatusDTO statusDTO = voucherStatusService.findStatusByPeriod(adjust.getRaw_app_period());
+                    long kimchiPrice = (statusDTO != null && statusDTO.getKimchi_price() != null) ? statusDTO.getKimchi_price() : 0L;
+                    model.addAttribute("kimchiPrice", kimchiPrice);
+
+                    // 바우처 총량 및 기성 정산량 조회
+                    Map<String, Object> voucherUsage = kcRequestService.getVoucherUsage(adjust.getVoucher_request_num());
+                    model.addAttribute("totalVoucherKg", voucherUsage.getOrDefault("supply_limit", 0));
+                    model.addAttribute("usedVoucherKg", voucherUsage.getOrDefault("used_kg", 0));
+                }
                 model.addAttribute("detail", adjust);
                 return handleSpaRequest(request, "admin/detail_adjust_manage");
 
@@ -171,9 +184,12 @@ public class AdminController {
             log.info("Update Status DTO: {}", dto);
             kcRequestService.updateVoucherStatus(dto);
             return ResponseEntity.ok("상태가 성공적으로 업데이트되었습니다.");
+        } catch (IllegalArgumentException e) { // 예외 처리 추가
+            log.warn("Voucher status update failed: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
             log.error("Voucher status update failed", e);
-            return ResponseEntity.internalServerError().body("업데이트 중 오류가 발생했습니다."); // 500 Internal Server Error
+            return ResponseEntity.internalServerError().body("업데이트 중 오류가 발생했습니다.");
         }
     }
 
@@ -188,6 +204,9 @@ public class AdminController {
             log.info("Update Adjust Status DTO: {}", dto);
             kcRequestService.updateAdjustStatus(dto); // 새 서비스 메소드 호출
             return ResponseEntity.ok("상태가 성공적으로 업데이트되었습니다.");
+        } catch (IllegalArgumentException e) { // [수정] 예외 처리 추가
+            log.warn("Adjust status update failed: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         } catch (Exception e) {
             log.error("Adjust status update failed", e);
             return ResponseEntity.internalServerError().body("업데이트 중 오류가 발생했습니다.");
@@ -322,7 +341,10 @@ public class AdminController {
 
 
     @GetMapping("/admin/status/settings")
-    public String settingsPage(HttpServletRequest request) {
+    public String settingsPage(HttpServletRequest request, Model model) {
+        List<KcBoardDTO> supplierList = kcBoardService.findAll();
+        model.addAttribute("supplierList", supplierList);
+
         return handleSpaRequest(request, "admin/status_settings");
     }
 
@@ -346,6 +368,19 @@ public class AdminController {
             // 그 외 서버 오류(500)
             log.error("Adjust completion update failed.", e);
             return ResponseEntity.internalServerError().body("처리 중 오류가 발생했습니다.");
+        }
+    }
+
+    //공급업체 엑셀
+    @PostMapping("/admin/supply/excel/preview")
+    @ResponseBody
+    public ResponseEntity<Map<String, Integer>> previewSupplyExcel(@RequestParam("excelFile") MultipartFile excelFile) {
+        try {
+            Map<String, Integer> result = kcBoardService.previewSuppliersFromExcel(excelFile);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            // 에러 발생 시 프론트엔드에서 처리할 수 있도록 500 상태 코드와 함께 빈 맵 반환
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("newCount", 0, "duplicateCount", 0));
         }
     }
 
@@ -423,4 +458,59 @@ public class AdminController {
         model.addAttribute("supplierOptions", fullList.stream().map(KcInfoDTO::getCompany_name).distinct().collect(Collectors.toList()));
         model.addAttribute("restaurantOptions", fullList.stream().map(KcInfoDTO::getRestauran_name).distinct().collect(Collectors.toList()));
     }
+
+    @DeleteMapping("/admin/adjust/delete/{id}")
+    @ResponseBody
+    public ResponseEntity<String> deleteAdjust(@PathVariable("id") Long id, HttpSession session) {
+        String role = (String) session.getAttribute("role");
+        if (role == null || !"ADMIN".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("권한이 없습니다.");
+        }
+        try {
+            kcRequestService.deleteVoucherAdjust(id);
+            return ResponseEntity.ok("정산 신청 내역이 삭제되었습니다.");
+        } catch (Exception e) {
+            log.error("Adjust delete failed", e);
+            return ResponseEntity.internalServerError().body("삭제 중 오류가 발생했습니다.");
+        }
+    }
+
+    @PostMapping("/admin/status/check-suppliers-from-excel")
+    @ResponseBody
+    public ResponseEntity<List<String>> checkSuppliersFromExcel(@RequestParam("excelFile") MultipartFile excelFile) {
+        try {
+            List<String> companyNums = kcBoardService.getCompanyNumsFromExcel(excelFile);
+            return ResponseEntity.ok(companyNums);
+        } catch (Exception e) {
+            log.error("엑셀 파일 처리 중 오류 발생", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ArrayList<>());
+        }
+    }
+
+    @PostMapping("/admin/supply/check-duplicate")
+    @ResponseBody
+    public ResponseEntity<Map<String, Boolean>> checkDuplicateCompanyNum(@RequestBody Map<String, String> payload) {
+        String companyNum = payload.get("company_num");
+        boolean isDuplicate = kcBoardService.isCompanyNumDuplicate(companyNum);
+        Map<String, Boolean> response = new HashMap<>();
+        response.put("isDuplicate", isDuplicate);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/admin/voucher/delete/{id}")
+    @ResponseBody
+    public ResponseEntity<String> deleteVoucher(@PathVariable("id") Long id, HttpSession session) {
+        String role = (String) session.getAttribute("role");
+        if (role == null || !"ADMIN".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("권한이 없습니다.");
+        }
+        try {
+            kcRequestService.deleteVoucher(id); // 기존 사용자 페이지용 삭제 서비스 재활용
+            return ResponseEntity.ok("바우처 신청 내역이 삭제되었습니다.");
+        } catch (Exception e) {
+            log.error("Voucher delete failed", e);
+            return ResponseEntity.internalServerError().body("삭제 중 오류가 발생했습니다.");
+        }
+    }
+
 }

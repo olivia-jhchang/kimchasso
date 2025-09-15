@@ -29,24 +29,30 @@ $(document).on("click", ".admin-popup-close, #admin-popup-overlay", function () 
     $(".popup-wrap, #admin-popup-overlay").hide();
 });
 
-// 현재 화면이 바우처인지 정산인지 판단해서 리스트로 이동
-function goListByContext() {
-    if ($("#saveAdjustForm").length || (location.hash || "").startsWith("#adjust")) {
-        location.hash = "adjust-list";
-    } else {
-        location.hash = "voucher-list";
-    }
-}
+// // 현재 화면이 바우처인지 정산인지 판단해서 리스트로 이동
+// function goListByContext() {
+//     if ($("#saveAdjustForm").length || (location.hash || "").startsWith("#adjust")) {
+//         location.hash = "adjust-list";
+//     } else {
+//         location.hash = "voucher-list";
+//     }
+// }
 
 // 팝업 확인 버튼
 $(document).on("click", ".popup-confirm", function () {
     const action = $(this).data("action");
 
     if (action === "cancel") {
-        const hash = location.hash || "";
-        const mode = hash.startsWith("#adjust") ? "adjust" : "voucher";
+        let mode;
+        let requestNum;
 
-        const requestNum = $('#request_num, #request_num_adjust').val();
+        if ($('#request_num_adjust').length > 0) {
+            mode = 'adjust';
+            requestNum = $('#request_num_adjust').val();
+        } else {
+            mode = 'voucher';
+            requestNum = $('#request_num').val();
+        }
 
         if (!requestNum) {
             alert("신청 번호를 찾을 수 없습니다.");

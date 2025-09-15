@@ -15,8 +15,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -91,9 +91,56 @@ public class KcBoardService {
         return supply;
     }
 
+    public boolean isCompanyNumDuplicate(String companyNum) {
+        return kcRepository.checkDuplicateCompanyNum(companyNum);
+    }
+
     public void updateSupply(KcBoardDTO kcBoardDTO) {
         kcRepository.updateSupply(kcBoardDTO);
     }
+
+    public Map<String, Integer> previewSuppliersFromExcel(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return Map.of("newCount", 0, "duplicateCount", 0);
+        }
+
+        try {
+            List<KcBoardDTO> suppliers = parseExcelFile(file); // 헬퍼 메소드는 그대로 사용
+            if (suppliers.isEmpty()) {
+                return Map.of("newCount", 0, "duplicateCount", 0);
+            }
+
+            // 엑셀 파일에서 사업자번호 목록 추출
+            List<String> companyNumsInFile = suppliers.stream()
+                    .map(KcBoardDTO::getCompany_num)
+                    .filter(num -> num != null && !num.isEmpty())
+                    .collect(Collectors.toList());
+
+            if (companyNumsInFile.isEmpty()) {
+                return Map.of("newCount", 0, "duplicateCount", 0);
+            }
+
+            // DB에서 이미 존재하는 사업자 번호 목록을 한 번에 조회
+            List<String> existingCompanyNums = kcRepository.findExistingCompanyNums(companyNumsInFile);
+            Set<String> existingNumSet = new HashSet<>(existingCompanyNums);
+
+            int newCount = 0;
+            int duplicateCount = 0;
+            for (String companyNum : companyNumsInFile) {
+                if (existingNumSet.contains(companyNum)) {
+                    duplicateCount++;
+                } else {
+                    newCount++;
+                }
+            }
+            return Map.of("newCount", newCount, "duplicateCount", duplicateCount);
+
+        } catch (Exception e) {
+            log.error("엑셀 미리보기 처리 중 오류 발생: {}", e.getMessage(), e);
+            throw new RuntimeException("파일 미리보기 처리 중 오류가 발생했습니다: " + e.getMessage(), e);
+        }
+    }
+
 
     @Transactional
     public int registerSuppliersFromExcel(MultipartFile file) {
@@ -101,29 +148,37 @@ public class KcBoardService {
             throw new IllegalArgumentException("파일이 비어있습니다.");
         }
 
-        String originalFilename = file.getOriginalFilename();
-        List<KcBoardDTO> suppliers;
-
         try {
-            if (originalFilename != null && originalFilename.toLowerCase().endsWith(".xlsx")) {
-                log.info("XLSX 파일 파싱을 시작합니다: {}", originalFilename);
-                suppliers = parseExcelFile(file);
-            } else {
-                log.info("CSV 또는 형식이 다른 파일 파싱을 시작합니다: {}", originalFilename);
-                suppliers = parseCsvFile(file);
-            }
-
+            List<KcBoardDTO> suppliers = parseExcelFile(file);
             if (suppliers.isEmpty()) {
-                log.warn("파일에서 유효한 데이터를 찾을 수 없습니다.");
                 return 0;
             }
 
-            for (KcBoardDTO supplier : suppliers) {
-                kcRepository.createNewSupply(supplier);
+            List<String> companyNumsInFile = suppliers.stream()
+                    .map(KcBoardDTO::getCompany_num)
+                    .filter(num -> num != null && !num.isEmpty())
+                    .collect(Collectors.toList());
+
+            if (companyNumsInFile.isEmpty()) {
+                return 0;
             }
 
-            log.info("{}개의 공급업체가 성공적으로 DB에 등록되었습니다.", suppliers.size());
-            return suppliers.size();
+            List<String> existingCompanyNums = kcRepository.findExistingCompanyNums(companyNumsInFile);
+            Set<String> existingNumSet = new HashSet<>(existingCompanyNums);
+
+            int registeredCount = 0;
+            for (KcBoardDTO supplier : suppliers) {
+                // DB에 없는 공급업체만 등록
+                if (supplier.getCompany_num() != null && !existingNumSet.contains(supplier.getCompany_num())) {
+                    kcRepository.createNewSupply(supplier);
+                    // 중복을 피하기 위해 방금 등록한 번호를 Set에 추가
+                    existingNumSet.add(supplier.getCompany_num());
+                    registeredCount++;
+                }
+            }
+
+            log.info("{}개의 신규 공급업체가 성공적으로 DB에 등록되었습니다.", registeredCount);
+            return registeredCount;
 
         } catch (Exception e) {
             log.error("파일 처리 중 심각한 오류 발생: {}", e.getMessage(), e);
@@ -235,5 +290,24 @@ public class KcBoardService {
 
     public List<String> getAllRegions() {
         return kcRepository.findAllRegions();
+    }
+
+    public List<String> getCompanyNumsFromExcel(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return new ArrayList<>();
+        }
+        try {
+            // 기존의 엑셀 파싱 로직을 재활용하여 DTO 리스트를 가져옵니다.
+            List<KcBoardDTO> suppliers = parseExcelFile(file);
+            // DTO 리스트에서 company_num만 추출하여 새로운 리스트를 만듭니다.
+            return suppliers.stream()
+                    .map(KcBoardDTO::getCompany_num)
+                    .filter(num -> num != null && !num.isEmpty())
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            log.error("엑셀에서 사업자번호 추출 중 오류 발생: {}", e.getMessage(), e);
+            // 에러 발생 시 빈 리스트를 반환합니다.
+            return new ArrayList<>();
+        }
     }
 }

@@ -39,119 +39,61 @@
     </style>
 </head>
 <body>
-<!--<form action="#" method="post">-->
-<!--    <div class="choice-wrap">-->
-<!--        <label>-->
-<!--            <input type="radio" name="option_request" value="1">-->
-<!--            <div class="choice">바우처신청</div>-->
-<!--        </label>-->
-<!--        <label>-->
-<!--            <input type="radio" name="option_request" value="2">-->
-<!--            <div class="choice">정산신청</div>-->
-<!--        </label>-->
-<!--    </div>-->
-<!--</form>-->
-<a href="#" id="btn-save-form">신규 신청</a>
 <a href="#" id="excelDownloadBtn">엑셀 다운로드</a>
+<a href="#" id="btn-save-form">신규 신청</a>
 
 <div id="request-list-wrapper">
-<table>
-    <tr>
-        <th>NO.</th>
-        <th>바우처기간</th>
-        <th>업체명</th>
-        <th>사업자등록번호</th>
-        <th>상태(날짜)</th>
-    </tr>
-    <tr th:each="KcRequest: ${KcRequestList}"
-        class="detail-link"
-        th:attr="data-request-num=${KcRequest.request_num}, data-status=${KcRequest.approve_status}">
-        <td>
-            <a th:text="${KcRequest.request_num}"></a>
-        </td>
-        <td th:text="${KcRequest.app_period}"></td>
-        <td th:text="${KcRequest.company_name}"></td>
-        <td th:text="${KcRequest.company_num}"></td>
-        <td th:text="${KcRequest.status_updatedate}"></td>
-    </tr>
-</table>
-<div class="pagination">
-    <a th:if="${currentPage > 1}"
-       href="#"
-       class="page-link"
-       th:attr="data-page=${currentPage-1}">이전</a>
+    <table>
+        <thead>
+        <tr>
+            <th>NO.</th>
+            <th>바우처기간</th>
+            <th>업체명</th>
+            <th>사업자등록번호</th>
+            <th>김치 사용 예정량</th>
+            <th>최대 지원 가능 금액</th>
+            <th>상태(날짜)</th>
+            <th>신청 금액</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${#lists.isEmpty(KcRequestList)}">
+            <td colspan="8" style="text-align: center;">신청 정보가 없습니다.</td>
+        </tr>
+        <tr th:each="KcRequest: ${KcRequestList}"
+            class="detail-link"
+            th:attr="data-request-num=${KcRequest.request_num}, data-status=${KcRequest.approve_status}">
+            <td th:text="${KcRequest.request_num}"></td>
+            <td th:text="${KcRequest.app_period}"></td>
+            <td th:text="${KcRequest.company_name}"></td>
+            <td th:text="${KcRequest.company_num}"></td>
+            <td th:text="${KcRequest.supply_money != null ? #numbers.formatInteger(KcRequest.supply_money, 0, 'COMMA') + ' kg' : '0 kg'}"></td>
+            <td th:text="${KcRequest.max_support_amount != null ? #numbers.formatInteger(KcRequest.max_support_amount, 0, 'COMMA') + ' 원' : '0 원'}"></td>
+            <td th:text="${KcRequest.status_updatedate}"></td>
+            <td th:text="${KcRequest.remaining_amount != null ? #numbers.formatInteger(KcRequest.remaining_amount, 0, 'COMMA') + ' 원' : '0 원'}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <div class="pagination">
+        <a th:if="${startPage > 1}"
+           href="#" class="page-link" th:attr="data-page=${startPage - 1}">&lt;</a>
+        <span th:if="${startPage <= 1}" class="page-link disabled">&lt;</span>
 
-    <span th:each="i : ${#numbers.sequence(1, totalPages)}">
-        <a href="#"
-           class="page-link"
-           th:attr="data-page=${i}"
-           th:text="${i}"
-           th:classappend="${i == currentPage} ? ' active' : ''"></a>
-    </span>
+        <span th:each="p : ${pageNumbers}">
+            <a href="#" class="page-link" th:attr="data-page=${p}" th:text="${p}"
+               th:classappend="${p == currentPage} ? 'active' : ''"></a>
+        </span>
 
-    <a th:if="${currentPage < totalPages}"
-       href="#"
-       class="page-link"
-       th:attr="data-page=${currentPage+1}">다음</a>
-</div>
-</div>
-<!--<script>-->
-<!--    let currentMode = "voucher"; // 기본 모드는 바우처-->
-
-<!--    // 라디오 버튼 전환-->
-<!--    $(document).off("change.requestList").on("change.requestList", "input[name='option_request']", function() {-->
-<!--        const option = $(this).val();-->
-<!--        currentMode = option === "1" ? "voucher" : "adjust";-->
-
-<!--        const url = currentMode === "voucher"-->
-<!--            ? "/request/list?page=1&size=10"-->
-<!--            : "/request/list_adjust?page=1&size=10";-->
-
-<!--        $("#request-list-wrapper").load(url + " #request-list-wrapper > *");-->
-
-<!--        location.hash = currentMode + "-list";-->
-<!--    });-->
-
-<!--    // 상세 이동-->
-<!--    $(document).off("click", ".detail-link").on('click', '.detail-link', function(e) {-->
-<!--        e.preventDefault();-->
-<!--        const requestNum = $(this).data('request-num');-->
-<!--           const url = currentMode === "voucher"-->
-<!--               ? "/request/detail/" + requestNum-->
-<!--                   : "/request/detail_adjust/" + requestNum;-->
-<!--               $("#content").empty().load(url);-->
-<!--           location.hash = currentMode + "-detail-" + requestNum;-->
-<!--    });-->
-
-<!--    // 신규 신청-->
-<!--    $(document).off("click", "#btn-save-form").on("click", "#btn-save-form", function(e){-->
-<!--        e.preventDefault();-->
-<!--           const url = currentMode === "voucher"-->
-<!--               ? "/request/save"-->
-<!--                   : "/request/save_adjust";-->
-<!--               $("#content").empty().load(url);-->
-<!--        console.log("save button clicked, currentMode:", currentMode);-->
-<!--    });-->
-
-<!--    // 페이지네이션-->
-<!--    $(document).on("click", ".page-link", function(e) {-->
-<!--        e.preventDefault();-->
-<!--        const page = $(this).data("page");-->
-<!--           const url = currentMode === "voucher"-->
-<!--               ? "/request/list?page=" + page + "&size=10"-->
-<!--                   : "/request/list_adjust?page=" + page + "&size=10";-->
-
-<!--               $("#content").load(url);-->
-<!--           location.hash = currentMode + "-list"; // 페이지 파라미터는 추후 확장 가능-->
-<!--    });-->
-
-<!--</script>-->
+        <a th:if="${endPage < totalPages}"
+           href="#" class="page-link" th:attr="data-page=${endPage + 1}">&gt;</a>
+        <span th:if="${endPage >= totalPages}" class="page-link disabled">&gt;</span>
+    </div>
 
 <div id="popup" style="display:none; position:fixed; top:10%; left:50%; transform:translateX(-50%); background:#fff; padding:20px; border:1px solid #ccc; z-index:1000;">
     <div id="popup-content">
 
     </div>
-</div>
+</div></div>
 <div id="popup-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999;"></div>
 </body>
 </html>

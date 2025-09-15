@@ -8,13 +8,16 @@
                th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
         <select id="yearSelect" name="year"></select> 년
         <select id="quarterSelect" name="quarter">
-            <option value="1">상반기</option>
-            <option value="2">하반기</option>
+            <option value="5">상반기</option>
+            <option value="6">하반기</option>
         </select> <br>
         <p>업체명</p>
         <input type="text" id="company_name" name="company_name" maxlength="100"> <br>
         <p>사업자등록번호</p>
         <input type="text" id="company_num" name="company_num" maxlength="13" placeholder="숫자만 입력"> <br>
+        <p>김치 사용 예정량</p>
+        <input type="text" id="supply_money" name="supply_money" placeholder="숫자만 입력"> kg<br>
+        <small th:if="${kimchiUseLimit != null}" style="color: #6c757d;" th:text="|※ 연간 최대 ${#numbers.formatInteger(kimchiUseLimit, 0, 'COMMA')}kg까지 지원됩니다.|"></small><br>
         <p>증명서류</p> <p>필수첨부 서류 및 국산 김치 사용을 증명할 수 있는 자료를zip 파일로 등록해주세요. <br> *주의: 필수첨부 누락 시 반려됩니다.</p>
         <br><p>필수청부 서류 안내 <br> 1. 바우처신청서류: 자료실에서 양식을 다운받아 작성해주세요. <br>2. 사업자 등록증 <br>3. 거래명세서 <br>4. 서류명1</p>
         <br><input type="file" id="support_docs" name="support_docs" accept=".zip" value="+파일첨부"><br>
@@ -25,29 +28,75 @@
     </form>
     <script>
         $(function() {
-            const yearSelect = document.getElementById("yearSelect");
-            const currentYear = new Date().getFullYear();
-            const quarterSelect = document.getElementById("quarterSelect");
-            const currentDate = new Date();
-            const currentMonth = currentDate.getMonth() + 1;
+            let individualLimitKg = 0; // 기간별 개별 지원 상한액(kg)
+            const $yearSelect = $('#yearSelect');
+            const $quarterSelect = $('#quarterSelect');
+            const $supplyMoneyInput = $('#supply_money');
+            const $limitInfo = $('#limit-info-text');
+            const $form = $('#saveRequestForm');
+            const $returnButton = $('#return_page');
 
-            for (let i = 0; i < 4; i++) {
-                const year = currentYear + i;
-                const option = document.createElement("option");
-                option.value = year;
-                option.textContent = year;
-                yearSelect.appendChild(option);
+            function fetchPeriodInfo() {
+                const year = $yearSelect.val();
+                const quarter = $quarterSelect.val();
+                if (!year || !quarter) return;
+
+                const period = `${year}/${quarter}`;
+                if (!period) return;
+                $.ajax({
+                    url: `/request/status?period=${period}`,
+                    type: 'GET',
+                    success: function(data) {
+                        if (data && !data.eligible) {
+                            $form.find('input, textarea, button').not($returnButton).prop('disabled', true);
+                            $submitButton.hide();
+                            $('#popup-ineligible-request, #popup-overlay').show();
+                        } else {
+                            $form.find('input, textarea, button').prop('disabled', false);
+                            $submitButton.show();
+                        }
+                        individualLimitKg = data ? (data.individual_limit || 0) : 0;
+                        $limitInfo.text(`※ ${$quarterSelect.find('option:selected').text()} 최대 신청 가능량: ${individualLimitKg.toLocaleString()}kg`);
+                    },
+                    error: function() {
+                        individualLimitKg = 0;
+                        $limitInfo.text('※ 신청 가능량 정보를 가져올 수 없습니다.');
+                    }
+                });
             }
+            $(document).on('click', '#ineligible-inquiry-btn', function() {
+                location.href = '/customer?tab=inquiry';
+            });
 
-            yearSelect.value = currentYear;
+            // 연도 및 기간(분기) 자동 선택 로직
+            const currentDate = new Date();
+            const currentYear = currentDate.getFullYear();
+            const currentMonth = currentDate.getMonth(); // 0 (1월) ~ 11 (12월)
 
-            const currentQuarter = (currentMonth <= 6) ? '1' : '2';
-            quarterSelect.value = currentQuarter;
+            for (let i = 0; i < 3; i++) {
+                $yearSelect.append(new Option(currentYear + i, currentYear + i));
+            }
+            $yearSelect.val(currentYear);
+            const currentPeriod = (currentMonth < 6) ? '5' : '6';
+            $quarterSelect.val(currentPeriod);
+
+            $yearSelect.add($quarterSelect).on('change', fetchPeriodInfo);
+
+            // 김치 사용 예정량 입력 필드 유효성 검사
+            $supplyMoneyInput.on('input', function() {
+                let value = $(this).val().replace(/[^0-9]/g, '');
+                if (parseInt(value, 10) > individualLimitKg) {
+                    value = individualLimitKg;
+                }
+                $(this).val(value);
+                validateForm();
+            });
 
             const $requiredFields = $(
                 '#company_name, ' +
                 '#company_num, ' +
                 '#support_docs, ' +
+                '#supply_money, ' +
                 '#supply_docs'
             );
             const $submitButton = $('#btnSave');
@@ -92,6 +141,7 @@
 
                 $(this).val(formattedValue);
             });
+            fetchPeriodInfo();
         });
     </script>
 </div>

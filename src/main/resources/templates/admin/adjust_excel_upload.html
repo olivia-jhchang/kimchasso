@@ -47,8 +47,9 @@
     $(function(){
         const $yearSelect = $('#year-select');
         const currentYear = new Date().getFullYear();
-        for (let i = currentYear - 2; i <= currentYear + 2; i++) {
-            $yearSelect.append(`<option value="${i}">${i}</option>`);
+        for (let i = 0; i < 3; i++) {
+            const year = currentYear + i;
+            $yearSelect.append(`<option value="${year}">${year}</option>`);
         }
         $yearSelect.val(currentYear);
 

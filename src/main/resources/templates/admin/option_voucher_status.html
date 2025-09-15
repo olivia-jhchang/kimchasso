@@ -65,35 +65,36 @@
             <thead>
             <tr>
                 <th>No.</th>
-                <th>지역</th>
                 <th>바우처 기간</th>
-                <th>공급업체 정보</th>
-                <th>외식업체 정보</th>
+                <th>지역</th>
+                <th>공급업체명(사업자등록번호)</th>
+                <th>외식업체명(사업자등록번호)</th>
                 <th>상태(날짜)</th>
-                <th>정산 금액</th>
+                <th>정산(예정)금액</th>
             </tr>
             </thead>
             <tbody>
             <tr th:if="${#lists.isEmpty(adjustList)}">
                 <td colspan="6" style="text-align: center;">해당 조건의 데이터가 없습니다.</td>
             </tr>
-            <tr th:each="item : ${adjustList}"
-                class="row-click"
-                th:data-id="${item.request_num}"
-                th:data-option="1">
+<!--            <tr th:each="item : ${adjustList}"-->
+<!--                class="row-click"-->
+<!--                th:data-id="${item.request_num}"-->
+<!--                th:data-option="1">-->
+            <tr th:each="item : ${adjustList}">
                 <td th:text="${item.request_num}"></td>
-                <td th:text="${item.region}"></td>
                 <td th:text="${item.app_period}"></td>
+                <td th:text="${item.region}"></td>
                 <td>[[${item.company_name}]]<br>([[${item.company_num}]])</td>
                 <td>[[${item.restauran_name}]]<br>([[${item.restauran_num}]])</td>
                 <td>
                     <span th:switch="${item.approve_status}" th:remove="tag">
                         <span th:case="'Y'">승인</span>
-                        <span th:case="'E'">정산</span>
+                        <span th:case="'E'">입금 완료</span>
                     </span>
                     ([[${item.status_updatedate}]])
                 </td>
-                <td th:text="${#numbers.formatInteger(item.adjust_money, 0, 'COMMA')}"></td>
+                <td th:text="${#numbers.formatInteger(item.adjust_money, 0, 'COMMA')} + '원'"></td>
             </tr>
             </tbody>
         </table>
@@ -132,14 +133,11 @@
             $select.empty();
             const currentYear = new Date().getFullYear();
             const currentMonth = new Date().getMonth() + 1;
-            const currentQuarter = (currentMonth <= 6) ? 1 : 2;
-
-            for (let y = currentYear + 1; y >= currentYear - 3; y--) {
-                for (let q = 2; q >= 1; q--) {
-                    const periodValue = `${y}/${q}`;
-                    const periodText = `${y}년 ${(q === 1) ? '상반기' : '하반기'}`;
-                    $select.append(`<option value="${periodValue}">${periodText}</option>`);
-                }
+            const currentQuarter = (currentMonth <= 6) ? 5 : 6;
+            for (let i = 0; i < 3; i++) {
+                const y = currentYear + i;
+                $select.append(`<option value="${y}/6">${y}년 하반기</option>`);
+                $select.append(`<option value="${y}/5">${y}년 상반기</option>`);
             }
             $select.val(`${currentYear}/${currentQuarter}`);
         }
@@ -191,8 +189,8 @@
         const $periodSelect = $('select[name="app_period"]');
         const currentYear = new Date().getFullYear();
         for (let y = currentYear + 2; y >= currentYear - 2; y--) {
-            $periodSelect.append(new Option(`${y}년 하반기`, `${y}/2`));
-            $periodSelect.append(new Option(`${y}년 상반기`, `${y}/1`));
+            $periodSelect.append(new Option(`${y}년 하반기`, `${y}/6`));
+            $periodSelect.append(new Option(`${y}년 상반기`, `${y}/5`));
         }
         $periodSelect.val(/*[[${pageRequestDTO.app_period}]]*/ '');
 

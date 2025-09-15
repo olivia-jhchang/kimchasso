@@ -14,7 +14,7 @@
 </head>
 <body>
 
-<form class="customer-nav-form" th:if="${session.loginUser != null}">
+<form class="customer-nav-form">
     <div class="choice-wrap">
         <label>
             <input type="radio" name="customer_option" value="notice" checked>
@@ -35,12 +35,8 @@
     </div>
 </form>
 
-<div class="static-title-header" th:if="${session.loginUser == null}">
-    <h2 style="text-align: center; margin: 0;">1:1 문의</h2>
-</div>
-
 <div id="customer-content">
-    <th:block th:if="${session.loginUser == null}">
+    <th:block>
         <div th:replace="~{customer/inquiry :: content}"></div>
     </th:block>
 </div>
@@ -48,8 +44,6 @@
 <script th:inline="javascript">
     /*<![CDATA[*/
     // 로그인 상태일 때만 SPA(Single Page Application) 스크립트를 실행
-    if (/*[[${session.loginUser}]]*/ null != null) {
-
         (function($) {
             let popupContext = {}; // 팝업 컨텍스트 변수
             const $customerContent = $('#customer-content');
@@ -147,6 +141,15 @@
 
             // --- 페이지 초기화 ---
             function initializePage() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const tabToOpen = urlParams.get('tab');
+
+                if (tabToOpen === 'inquiry') {
+                    $customerNavForm.find('input[name="customer_option"][value="inquiry"]').prop('checked', true).trigger('change');
+                    history.replaceState(null, null, window.location.pathname);
+                    return;
+                }
+
                 const path = location.pathname;
                 let option = 'notice';
                 const pathSegments = path.split('/').filter(p => p);
@@ -160,9 +163,6 @@
             initializePage();
 
         })(jQuery);
-
-    }
-    /*]]>*/
 </script>
 </body>
 </html>

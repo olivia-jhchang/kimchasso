@@ -227,7 +227,7 @@
         INSERT INTO kc_member
         (company_name, company_num, ceo_name, phone_num, approve_YN, region, regist_date, status_updatedate)
         VALUES
-            (#{company_name}, #{company_num}, #{ceo_name, jdbcType=VARCHAR}, #{phone_num}, #{approve_YN}, #{region}, NOW(), NOW())
+            (#{company_name}, #{company_num}, #{ceo_name, jdbcType=VARCHAR}, #{phone_num}, 'Y', #{region}, NOW(), NOW())
     </insert>
 
     <update id="updateMemberCompletion" parameterType="com.kc.kc_project.dto.KcBoardDTO">
@@ -286,6 +286,18 @@
 
     <select id="findAllRegions" resultType="String">
         SELECT DISTINCT region FROM kc_member WHERE region IS NOT NULL AND region != '' ORDER BY region
+    </select>
+
+    <select id="checkDuplicateCompanyNum" parameterType="String" resultType="int">
+        SELECT COUNT(*) FROM kc_member WHERE company_num = #{company_num}
+    </select>
+
+    <select id="findExistingCompanyNums" parameterType="java.util.List" resultType="String">
+        SELECT company_num FROM kc_member
+        WHERE company_num IN
+        <foreach item="item" collection="list" open="(" separator="," close=")">
+            #{item}
+        </foreach>
     </select>
 
 </mapper>

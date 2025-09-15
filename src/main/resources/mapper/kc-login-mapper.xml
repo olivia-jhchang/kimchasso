@@ -2,9 +2,23 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="KcLogin">
     <select id="loginCheck" resultType="com.kc.kc_project.dto.KcBoardDTO">
-        select member_num,company_num, company_name, phone_num, manager_phone, email, date_format(regist_date, "%Y-%m-%d") as regist_date, approve_YN
-        from kc_member_temp
-        WHERE company_num = #{company_num} AND phone_num = #{phone_num} AND company_name = #{company_name}
+        SELECT
+            t.member_num,
+            t.company_num,
+            t.company_name,
+            t.phone_num,
+            t.manager_phone,
+            t.email,
+            date_format(t.regist_date, "%Y-%m-%d") as regist_date,
+            m.approve_YN FROM
+            kc_member_temp t
+                JOIN
+            kc_member m ON t.company_num = m.company_num
+        WHERE
+            t.company_num = #{company_num}
+          AND t.manager_phone = #{manager_phone}
+          AND t.company_name = #{company_name}
+        ORDER BY t.member_num DESC LIMIT 1
     </select>
 
     <insert id="register" parameterType="com.kc.kc_project.dto.KcBoardDTO">

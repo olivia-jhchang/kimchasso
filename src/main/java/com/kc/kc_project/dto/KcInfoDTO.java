@@ -28,7 +28,12 @@ public class KcInfoDTO {
     private String originalFilename;
     private String supplyOriginalFilename;
     private String region;
+    private Long voucher_request_num;
+    private String raw_app_period;
 
+    private Long max_support_amount;
+    private Long used_amount;
+    private Long remaining_amount;
     private String ceo_name;
     private Long complete_adjust;
     private String deposit_date;

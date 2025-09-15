@@ -5,10 +5,12 @@
     <p>기간: <span th:text="${detail.app_period}"></span></p>
     <p>업체명: <span th:text="${detail.company_name}"></span></p>
     <p>사업자등록번호: <span th:text="${detail.company_num}"></span></p>
+    <p><b>김치 사용 예정량:</b> <span th:if="${detail.supply_money != null}" th:text="|${#numbers.formatInteger(detail.supply_money, 0, 'COMMA')} kg|"></span></p>
+
     <div>
         증명서류:
         <span th:if="${detail.file_exists > 0}">
-            <a th:href="@{/request/file/{id}(id=${detail.request_num}, fileType='support_docs')}">첨부파일 다운로드</a>
+            <a th:href="@{/request/file/{id}(id=${detail.request_num})}" th:text="${detail.originalFilename}"></a>
         </span>
         <span th:unless="${detail.file_exists > 0}">
             첨부된 파일이 없습니다.
@@ -18,10 +20,11 @@
     <p style="margin-top: 20px;"><b>승인 여부</b></p>
     <div class="choice-wrap">
         <label>
-            <input type="radio" name="approve_status" value="Y"> 승인
+            <input type="radio" name="approve_status" value="Y" th:checked="${detail.approve_status != 'N'}"> 승인
+        </label>
         </label>
         <label>
-            <input type="radio" name="approve_status" value="N"> 반려
+            <input type="radio" name="approve_status" value="N" th:checked="${detail.approve_status == 'N'}"> 반려
         </label>
     </div>
 
@@ -33,6 +36,7 @@
 
     <div style="margin-top: 20px;">
         <button type="button" id="backBtn">목록으로</button>
+        <button type="button" id="deleteBtn">삭제</button>
         <button type="submit" id="saveBtn">저장</button>
     </div>
 </form>

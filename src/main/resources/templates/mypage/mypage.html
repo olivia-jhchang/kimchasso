@@ -38,7 +38,16 @@
         </tr>
 
         <tr>
-            <th>전화번호</th>
+            <th>계정 상태</th></td>
+            <td name="approve_YN" th:if="${KcBoard.approve_YN == 'Y'}">등록</td>
+            <td name="approve_YN" th:if="${KcBoard.approve_YN == 'X'}">취소</td>
+            <td name="approve_YN" th:if="${KcBoard.approve_YN == 'N'}">주의</td>
+        </tr>
+        <tr>
+            <td>(선택정보) 진행정보 및 주요 정보 수신 방법</td>
+        </tr>
+        <tr>
+            <th>담당자연락처</th>
             <td><input type="checkbox" name="phone_promo" value="Y" th:checked="${KcBoard?.phone_promo} == 'Y'"></td>
             <th>이메일</th>
             <td><input type="checkbox" name="email_promo" value="Y" th:checked="${KcBoard?.email_promo} == 'Y'"></td>

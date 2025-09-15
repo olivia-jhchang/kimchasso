@@ -9,9 +9,10 @@
     <div class="attachments">
         <h4>첨부파일</h4>
         <div id="existing-file-list">
-            <div th:each="file : ${notice.files}" class="existing-file-item">
+            <div th:each="file : ${notice.files}" class="existing-file-item" th:id="'file-item-' + ${file.file_num}">
                 <span th:text="${file.original_filename}"></span>
-                <label><input type="checkbox" name="deleteFileIds" th:value="${file.file_num}"> 삭제</label>
+                <input type="checkbox" name="deleteFileIds" th:value="${file.file_num}" style="display: none;" th:id="'delete-check-' + ${file.file_num}">
+                <button type="button" class="delete-existing-file-btn" th:data-file-num="${file.file_num}">X</button>
             </div>
         </div>
 
@@ -62,6 +63,12 @@
             `);
             });
         }
+
+        $('#existing-file-list').on('click', '.delete-existing-file-btn', function() {
+            const fileNum = $(this).data('file-num');
+            $('#file-item-' + fileNum).hide();
+            $('#delete-check-' + fileNum).prop('checked', true);
+        });
 
         // 새로 추가된 파일의 '삭제' 버튼 클릭
         $('#new-file-preview-list').on('click', '.delete-new-file-btn', function() {

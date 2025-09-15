@@ -84,36 +84,35 @@ public class KcLoginController {
 
     @PostMapping("/login")
     @ResponseBody
-    public Map<String, Object> loginCheck(@RequestParam String company_name, @RequestParam String phone_num, @RequestParam String company_num, HttpSession session){
+    public Map<String, Object> loginCheck(@RequestParam String company_name,
+                                          @RequestParam String manager_phone,
+                                          @RequestParam String company_num,
+                                          HttpSession session){
         KcBoardDTO kcBoardDTO = new KcBoardDTO();
         kcBoardDTO.setCompany_name(company_name);
-        kcBoardDTO.setPhone_num(phone_num);
+        kcBoardDTO.setManager_phone(manager_phone);
         kcBoardDTO.setCompany_num(company_num);
 
-        KcBoardDTO success = kcLoginService.loginCheck(kcBoardDTO);
+        KcBoardDTO loginUser = kcLoginService.loginCheck(kcBoardDTO);
 
         Map<String,Object> response = new HashMap<>();
-        if(success != null){
-            session.setAttribute("loginUser",success);
+        if (loginUser != null) {
+            session.setAttribute("loginUser", loginUser);
 
-            KcBoardDTO companyMasterInfo = kcLoginService.findCompanyForRegistration(success);
-            if (companyMasterInfo != null && "X".equals(companyMasterInfo.getApprove_YN())) {
-                response.put("code", 403);
-                response.put("message", "로그인이 제한된 계정입니다. 자세한 사항은 협회로 문의해주세요.");
-                return response;
-            }
-
-            if ("administrator".equalsIgnoreCase(success.getCompany_name())) {
+            if ("administrator".equalsIgnoreCase(loginUser.getCompany_name())) {
                 session.setAttribute("role", "ADMIN");
             } else {
                 session.setAttribute("role", "USER");
             }
-            response.put("code","200");
+
+            response.put("code", "200");
             response.put("message", "로그인 되었습니다.");
             response.put("role", session.getAttribute("role"));
+            response.put("status", loginUser.getApprove_YN());
+
         } else {
             response.put("code","401");
-            response.put("message", "사업자 등록번호/연락처를 다시 한번 확인해주세요");
+            response.put("message", "로그인 정보가 일치하지 않습니다. 다시 확인해주세요.");
         }
         return response;
     }

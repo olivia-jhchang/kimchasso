@@ -1,116 +1,85 @@
-<input type="hidden" id="detail_approve_status" th:value="${detail.approve_status}" />
-<form id="approveForm" th:data-max-amount="${detail.adjust_money}">
+<form id="approveForm">
     <input type="hidden" name="request_num" th:value="${detail.request_num}">
-
-    <h3>바우처 신청 외식업체 정보</h3>
+    <input type="hidden" name="adjust_money" th:value="${detail.adjust_money}">
+    <h3>정산 신청 외식업체 정보</h3>
     <p>기간: <span th:text="${detail.app_period}"></span></p>
     <p>업체명: <span th:text="${detail.company_name}"></span></p>
     <p>사업자등록번호: <span th:text="${detail.company_num}"></span></p>
-    <p><b>신청 금액:</b> <span th:text="${#numbers.formatInteger(detail.adjust_money, 0, 'COMMA')}"></span> 원</p>
-    <div>
-        증명서류:
-        <span th:if="${detail.file_exists > 0}">
-            <a th:href="@{/request/file_adjust/{id}(id=${detail.request_num}, fileType='support_docs')}">첨부파일 다운로드</a>
-        </span>
-        <span th:unless="${detail.file_exists > 0}">
-            첨부된 파일이 없습니다.
-        </span>
+
+    <p><b>김치 사용량:</b> <span th:text="|${#numbers.formatInteger(detail.adjust_money, 0, 'COMMA')} kg|"></span></p>
+    <small th:if="${kimchiUseLimit != null}" style="color: #6c757d; display: block; margin-top: 5px;"
+           th:text="|연간 최대 사용 가능량: ${#numbers.formatInteger(kimchiUseLimit, 0, 'COMMA')}kg|"></small>
+
+    <p style="margin-top: 15px;"><b>바우처 금액:</b> <span th:text="|${#numbers.formatInteger(detail.adjust_money * kimchiPrice, 0, 'COMMA')} 원|"></span></p>
+    <div style="color: #6c757d; font-size: 0.8rem; margin-top: 5px;">
+        <span th:text="|바우처 잔액 : ${#numbers.formatInteger((totalVoucherKg - usedVoucherKg) * kimchiPrice, 0, 'COMMA')}원|"></span>
     </div>
-    <div>
-        김치공급증명서:
-        <span th:if="${detail.file_exists_supply > 0}">
-            <a th:href="@{/request/file_adjust/{id}(id=${detail.request_num}, fileType='supply_docs')}">[[${detail.supplyOriginalFilename}]] 다운로드</a>
-        </span>
-        <span th:unless="${detail.file_exists_supply > 0}">첨부된 파일이 없습니다.</span>
+
+    <div style="margin-top: 20px;">
+        <p><b>증명서류:</b>
+            <span th:if="${detail.file_exists > 0}">
+                <a th:href="@{/request/file_adjust/{id}(id=${detail.request_num}, fileType='support_docs')}" th:text="${detail.originalFilename}"></a>
+            </span>
+            <span th:unless="${detail.file_exists > 0}" style="color: #6c757d;">
+                첨부된 파일이 없습니다.
+            </span>
+        </p>
+        <p><b>김치공급증명:</b>
+            <span th:if="${detail.file_exists_supply > 0}">
+                <a th:href="@{/request/file_adjust/{id}(id=${detail.request_num}, fileType='supply_docs')}" th:text="${detail.supplyOriginalFilename}"></a>
+            </span>
+            <span th:unless="${detail.file_exists_supply > 0}" style="color: #6c757d;">
+                첨부된 파일이 없습니다.
+            </span>
+        </p>
     </div>
 
     <p style="margin-top: 20px;"><b>승인 여부</b></p>
     <div class="choice-wrap">
         <label>
-            <input type="radio" name="approve_status" value="Y"> 승인
+            <input type="radio" name="approve_status" value="Y" th:checked="${detail.approve_status != 'N'}"> 승인
         </label>
         <label>
-            <input type="radio" name="approve_status" value="N"> 반려
+            <input type="radio" name="approve_status" value="N" th:checked="${detail.approve_status == 'N'}"> 반려
         </label>
-    </div>
-
-    <div th:if="${isCompleted}" style="padding: 10px; border: 1px solid blue; color: blue; margin-top: 10px; border-radius: 5px;">
-        <p style="margin: 0; font-weight: bold;">이 항목은 '바우처 현황'에서 정산 처리가 완료되었습니다.</p>
     </div>
 
     <div>
         <div class="form-group">
-            <label for="display_adjust_money">정산금액</label>
-            <input type="text" id="display_adjust_money" class="form-control" placeholder="정산금액을 입력하세요 (숫자만)"
-                   th:value="${detail.adjust_money != null ? #numbers.formatInteger(detail.adjust_money, 0, 'COMMA') : ''}">
-            <input type="hidden" id="adjust_money" name="adjust_money" th:value="${detail.adjust_money}">
-        </div>
-        <div class="form-group">
-            <label for="deposit_date">입금일</label>
-            <input type="date" id="deposit_date" name="deposit_date" th:value="${detail.deposit_date}" th:disabled="${isCompleted}">
+            <label for="deposit_date">입금일 (선택)</label>
+            <input type="date" id="deposit_date" name="deposit_date" th:value="${detail.deposit_date}">
+            <small style="color: #6c757d;">(입금일 지정 후 저장 시 '정산 완료' 처리됩니다.)</small>
         </div>
         <p><strong>반려 사유:</strong>
-            <input type="text" id="reject_reason" name="reject_reason"  placeholder="반려 시 사유 입력" style="width: 300px; padding: 8px;" disabled>
+            <input type="text" id="reject_reason" name="reject_reason" placeholder="반려 시 사유 입력" style="width: 300px; padding: 8px;" disabled>
         </p>
     </div>
 
     <div style="margin-top: 20px;">
         <button type="button" id="backBtn">목록으로</button>
-        <button type="submit" id="saveBtn">저장</button>
+        <button type="button" id="deleteBtn">삭제</button>
+        <button type="submit" id="saveBtn" th:disabled="${detail.approve_status == 'E'}">저장</button>
     </div>
 </form>
 
 <script>
     $(document).ready(function() {
-        const approveStatus = $('#detail_approve_status').val();
-        const $form = $('#approveForm');
-        const $approveStatusRadios = $('input[name="approve_status"]');
-        const maxAmount = parseInt($('#approveForm').data('max-amount'), 10) || 0;
-        const $displayInput = $('#display_adjust_money');
-        const $hiddenInput = $('#adjust_money');
-        const $rejectReason = $('#reject_reason');
-        const $depositDate = $('#deposit_date');
-
-        if (approveStatus === 'E') {
-            $form.find('input, button[type="submit"]').prop('disabled', true);
-            $('#backBtn').prop('disabled', false);
-            return;
-        }
-
-        $displayInput.on('input', function() {
-            let rawValue = $(this).val().replace(/,/g, '');
-            let currentAmount = parseInt(rawValue, 10) || 0;
-
-            if (currentAmount > maxAmount) {
-                alert('정산금액은 신청 금액(' + maxAmount.toLocaleString() + '원)을 초과할 수 없습니다.');
-                $displayInput.val(maxAmount.toLocaleString());
-                $hiddenInput.val(maxAmount);
-            } else {
-                $displayInput.val(currentAmount.toLocaleString());
-                $hiddenInput.val(currentAmount);
+        $('#approveForm').on('submit', function(e) {
+            // '승인' 또는 '반려' 라디오 버튼이 하나도 체크되어 있지 않다면
+            if ($('input[name="approve_status"]:checked').length === 0) {
+                alert("승인 또는 반려를 선택해주세요.");
+                e.preventDefault(); // 폼 제출을 막습니다.
             }
         });
 
-        function toggleInputs() {
-            const selectedStatus = $approveStatusRadios.filter(':checked').val();
-            const isApproved = selectedStatus === 'Y';
-            const isRejected = selectedStatus === 'N';
+        // 라디오 버튼 변경 시 반려 사유/입금일 활성화 로직
+        $('input[name="approve_status"]').change(function() {
+            const selectedStatus = $(this).val();
+            $('#reject_reason').prop('disabled', selectedStatus !== 'N');
+            $('#deposit_date').prop('disabled', selectedStatus !== 'Y');
 
-            $displayInput.prop('disabled', !isApproved);
-            $depositDate.prop('disabled', !isApproved);
-            $rejectReason.prop('disabled', !isRejected);
-
-            if (!isApproved) {
-                $displayInput.val(maxAmount.toLocaleString());
-                $hiddenInput.val(maxAmount);
-                $depositDate.val('');
-            }
-            if (!isRejected) {
-                $rejectReason.val('');
-            }
-        }
-
-            $approveStatusRadios.change(toggleInputs);
-            toggleInputs();
+            if(selectedStatus !== 'N') $('#reject_reason').val('');
+            if(selectedStatus !== 'Y') $('#deposit_date').val('');
+        }).trigger('change');
     });
 </script>

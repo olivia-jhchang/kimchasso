@@ -16,4 +16,6 @@ public class KcInfoSaveDTO {
     private String originalFilename;
     private String supplyOriginalFilename;
     private Long adjust_money; // 정산 희망 금액
+    private Long voucher_request_num;
+    private Long supply_money;
 }

@@ -49,10 +49,10 @@
         <th>NO.</th>
         <th>지역</th>
         <th>바우처기간</th>
-        <th>공급업체</th>
-        <th>외식업체</th>
+        <th>공급업체(사업자등록번호)</th>
+        <th>외식업체(사업자등록번호)</th>
         <th>상태(날짜)</th>
-        <th>지원금액</th>
+<!--        <th>지원금액</th>-->
     </tr>
     </thead>
     <tbody>
@@ -76,7 +76,7 @@
         <td th:text="${voucher.approve_status == 'Y' ? '승인 (' + voucher.status_updatedate + ')' :
          (voucher.approve_status == 'W' ? '검토 (' + voucher.status_updatedate + ')' :
           (voucher.approve_status == 'N' ? '반려 (' + voucher.status_updatedate + ')' : '기타'))}"></td>
-        <td th:text="${#numbers.formatInteger(voucher.supply_money, 0, 'COMMA')}"></td>
+<!--        <td th:text="${#numbers.formatInteger(voucher.supply_money, 0, 'COMMA')}"></td>-->
     </tr>
     </tbody>
 </table>
@@ -127,9 +127,10 @@
         // 기간 선택 옵션 동적 생성
         const $periodSelect = $('select[name="app_period"]');
         const currentYear = new Date().getFullYear();
-        for (let y = currentYear + 1; y >= currentYear - 3; y--) {
-            $periodSelect.append(new Option(`${y}년 하반기`, `${y}/2`));
-            $periodSelect.append(new Option(`${y}년 상반기`, `${y}/1`));
+        for (let i = 0; i < 3; i++) {
+            const y = currentYear + i;
+            $periodSelect.append(new Option(`${y}년 하반기`, `${y}/6`));
+            $periodSelect.append(new Option(`${y}년 상반기`, `${y}/5`));
         }
         $periodSelect.val(/*[[${pageRequestDTO.app_period}]]*/ '');
     });

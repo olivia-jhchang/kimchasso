@@ -1,131 +1,136 @@
 <div th:fragment="detailFragment">
-    <div th:if="${request.approve_status == 'N'}">
-        <p>반려 사유</p><br>
-        <p th:text="${request.reject_reason}"></p>
+    <div th:if="${request.approve_status == 'N'}" style="margin-bottom: 20px;">
+        <p><strong>반려 사유 (<span th:text="${#strings.substring(request.status_updatedate, 0, 10)}"></span>)</strong></p>
+        <div style="border: 1px solid #ccc; padding: 15px; border-radius: 5px; background-color: #f9f9f9;">
+            <p th:text="${request.reject_reason}" style="margin: 0;"></p>
+        </div>
     </div>
+
     <h2>바우처 신청 외식업체 정보</h2>
     <form id="saveRequestForm" enctype="multipart/form-data" th:object="${request}">
-        <label>기간</label>
+        <input type="hidden" id="request_num" name="request_num" th:value="*{request_num}">
+        <input type="hidden" id="member_num" name="member_num" th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
         <input type="hidden" id="app_period" name="app_period" th:value="*{app_period}">
-        <input type="hidden" id="member_num" name="member_num"
-               th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
 
-        <select id="yearSelect" name="year"></select> 년
-        <select id="quarterSelect" name="quarter">
-            <option value="1">상반기</option>
-            <option value="2">하반기</option>
-        </select> <br>
+        <p><strong>기간</strong></p>
+        <div th:if="*{approve_status == 'N'}">
+            <select id="yearSelect" name="year"></select> 년
+            <select id="quarterSelect" name="quarter">
+                <option value="5">상반기</option>
+                <option value="6">하반기</option>
+            </select>
+        </div>
+        <p th:if="*{approve_status != 'N'}" th:text="*{app_period.substring(0, 4)} + '년 ' + (*{app_period.endsWith('/5')} ? '상반기' : '하반기')"></p>
 
-        <p>업체명</p>
-        <input type="text" id="company_name" name="company_name" th:value="*{company_name}" maxlength="100"> <br>
+        <p><strong>업체명</strong></p>
+        <input type="text" id="company_name" name="company_name" th:value="*{company_name}" maxlength="100" th:disabled="*{approve_status != 'N'}">
 
-        <p>사업자등록번호</p>
-        <input type="text" id="company_num" name="company_num" th:value="*{company_num}" maxlength="13" placeholder="숫자만 입력"> <br>
+        <p><strong>사업자등록번호</strong></p>
+        <input type="text" id="company_num" name="company_num" th:value="*{company_num}" maxlength="13" placeholder="숫자만 입력" th:disabled="*{approve_status != 'N'}">
 
-        <p>증명서류</p>
-        <p>필수첨부 서류 및 국산 김치 사용을 증명할 수 있는 자료를 zip 파일로 등록해주세요. <br>
-            *주의: 필수첨부 누락 시 반려됩니다.</p>
-
-        <br><p>필수청부 서류 안내 <br>
-        1. 바우처신청서류: 자료실에서 양식을 다운받아 작성해주세요. <br>
-        2. 사업자 등록증 <br>
-        3. 거래명세서 <br>
-        4. 서류명1
-    </p>
+        <p><strong>김치 사용 예정량</strong></p>
+        <input type="text" id="supply_money" name="supply_money" th:value="*{supply_money}" placeholder="숫자만 입력" th:disabled="*{approve_status != 'N'}"> kg<br>
+        <small th:if="${kimchiUseLimit != null}" style="color: #6c757d;" th:text="|※ 연간 최대 ${#numbers.formatInteger(kimchiUseLimit, 0, 'COMMA')}kg까지 지원됩니다.|"></small>
         <br>
-        <div id="file-attachment-area">
-        <div id="existing-file-view-support" th:if="${request.file_exists > 0}">
-            <span th:text="${request.originalFilename}" style="margin-right: 10px;"></span>
-            <a th:href="@{/request/file/{id}(id=${request.request_num})}">다운로드</a>
-            <button type="button" data-popup="delete-file" data-target-prefix="support" class="delete-existing-file-btn">삭제</button>
-        </div>
 
-        <div id="new-file-upload-view-support" th:style="${request.file_exists > 0} ? 'display:none;' : ''">
-            <input type="file" id="support_docs" name="support_docs">
+        <p><strong>증명서류</strong></p>
+        <div id="existing-file-view-support" th:if="*{file_exists > 0}">
+            <span th:text="*{originalFilename}"></span>
+            <a th:href="@{/request/file/{id}(id=*{request_num})}">다운로드</a>
+            <button type="button" data-popup="delete-file" data-target-prefix="support" class="delete-existing-file-btn" th:if="*{approve_status == 'N'}">삭제</button>
         </div>
+        <div id="new-file-upload-view-support" th:style="*{file_exists > 0 and approve_status == 'N'} ? 'display:none;' : (*{file_exists == 0} ? '' : 'display:none;')">
+            <input type="file" id="support_docs" name="support_docs" accept=".zip">
         </div>
-
         <input type="hidden" id="delete_support_docs" name="delete_support_docs" value="false">
 
-        <input type="hidden" id="request_num" name="request_num" th:value="*{request_num}">
-
-        <!-- 버튼들 -->
-        <button data-popup="return" type="button" id="return_page">목록</button>
-        <button data-popup="cancel" id="request_cancel">신청취소</button>
-        <button data-popup="voucher" type="button" id="btnSave">수정하기</button>
+        <div style="margin-top: 20px;">
+            <button data-popup="return" type="button" data-return-tab="voucher">목록</button>
+            <button data-popup="cancel" type="button">신청취소</button>
+            <button data-popup="voucher" type="button" id="btnSave" th:if="*{approve_status == 'N'}">수정하기</button>
+        </div>
     </form>
 
-    <script>
-        $(function(){
-            const yearSelect = document.getElementById("yearSelect");
-            const currentYear = new Date().getFullYear();
+    <script th:inline="javascript">
+        $(function() {
+            const isEditMode = /*[[${request.approve_status == 'N'}]]*/ false;
 
-            // 올해부터 앞으로 10년치 생성
-            for (let i = 0; i < 10; i++) {
-                const year = currentYear + i;
-                const option = document.createElement("option");
-                option.value = year;
-                option.textContent = year;
-                yearSelect.appendChild(option);
-            }
-            yearSelect.value = currentYear;
+            if (isEditMode) {
+                let individualLimitKg = 0;
+                const $yearSelect = $('#yearSelect');
+                const $quarterSelect = $('#quarterSelect');
+                const $supplyMoneyInput = $('#supply_money');
+                const $limitInfo = $('#limit-info-text');
 
-            const $requiredFields = $(
-                '#company_name, ' +
-                '#company_num, ' +
-                '#support_docs, ' +
-                '#supply_docs'
-            );
-            const $submitButton = $('#btnSave');
+                function fetchPeriodInfo() {
+                    const year = $yearSelect.val();
+                    const quarter = $quarterSelect.val();
+                    if (!year || !quarter) return;
 
-            function validateForm() {
-                let allFilled = true;
+                    const period = `${year}/${quarter}`;
+                    $('#app_period').val(period); // hidden input에 기간 값 설정
 
-                if (!$('#company_name').val() || !$('#company_num').val()) {
-                    allFilled = false;
+                    $.ajax({
+                        url: `/request/status?period=${period}`,
+                        type: 'GET',
+                        success: function(data) {
+                            individualLimitKg = data ? (data.individual_limit || 0) : 0;
+                            $limitInfo.text(`※ ${$quarterSelect.find('option:selected').text()} 최대 신청 가능량: ${individualLimitKg.toLocaleString()}kg`);
+                            $supplyMoneyInput.trigger('input');
+                        },
+                        error: function() {
+                            individualLimitKg = 0;
+                            $limitInfo.text('※ 신청 가능량 정보를 가져올 수 없습니다.');
+                        }
+                    });
                 }
 
-                const supportFileExists = $('#existing-file-view-support').is(':visible');
-                const newSupportFileSelected = $('input[name="support_docs"]').val() !== '';
-                if (!supportFileExists && !newSupportFileSelected) {
-                    allFilled = false;
-                }
+                $supplyMoneyInput.on('input', function() {
+                    let value = $(this).val().replace(/[^0-9]/g, '');
+                    let numericValue = parseInt(value, 10) || 0;
 
-                $submitButton.prop('disabled', !allFilled);
-            }
-
-            $('#saveRequestForm').on('keyup change paste input', 'input', function() {
-                validateForm();
-            });
-
-            $('#delete-existing-file-btn').on('click', function() {
-                setTimeout(validateForm, 100);
-            });
-
-            $submitButton.parent().on('click', '#btnSave:disabled', function() {
-                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
-            });
-
-            validateForm();
-
-            $('#company_num').on('input', function() {
-                let value = $(this).val().replace(/[^0-9]/g, '');
-                let formattedValue = '';
-
-                if (value.length > 3) {
-                    formattedValue += value.substring(0, 3) + '-';
-                    if (value.length > 5) { // 3 + 2 자리를 넘으면
-                        formattedValue += value.substring(3, 5) + '-';
-                        formattedValue += value.substring(5, 10); // 나머지 5자리
-                    } else {
-                        formattedValue += value.substring(3);
+                    if (numericValue > individualLimitKg) {
+                        numericValue = individualLimitKg;
                     }
-                } else {
-                    formattedValue = value;
+                    $(this).val(numericValue);
+                });
+
+                // 연도 선택 옵션 생성
+                const currentYear = new Date().getFullYear();
+                for (let i = 0; i < 3; i++) {
+                    $yearSelect.append(new Option(currentYear + i, currentYear + i));
                 }
 
-                $(this).val(formattedValue);
-            });
+                // 기존 데이터로 기간 설정 및 정보 로드
+                const appPeriod = /*[[${request.app_period}]]*/ '';
+                if (appPeriod && appPeriod.includes('/')) {
+                    const parts = appPeriod.split('/');
+                    $yearSelect.val(parts[0]);
+                    $quarterSelect.val(parts[1]);
+                }
+
+                fetchPeriodInfo();
+
+                $yearSelect.add($quarterSelect).on('change', fetchPeriodInfo);
+
+                // 사업자등록번호 포맷팅
+                $('#company_num').on('input', function() {
+                    let value = $(this).val().replace(/[^0-9]/g, '');
+                    let formattedValue = '';
+                    if (value.length > 3) {
+                        formattedValue += value.substring(0, 3) + '-';
+                        if (value.length > 5) {
+                            formattedValue += value.substring(3, 5) + '-';
+                            formattedValue += value.substring(5, 10);
+                        } else {
+                            formattedValue += value.substring(3);
+                        }
+                    } else {
+                        formattedValue = value;
+                    }
+                    $(this).val(formattedValue);
+                });
+            }
         });
     </script>
 </div>

@@ -54,8 +54,8 @@
         <th>NO.</th>
         <th>지역</th>
         <th>바우처기간</th>
-        <th>공급업체</th>
-        <th>외식업체</th>
+        <th>공급업체(사업자등록번호)</th>
+        <th>외식업체(사업자등록번호)</th>
         <th>상태(날짜)</th>
         <th>정산예정금액</th>
     </tr>
@@ -88,7 +88,7 @@
             </span>
             (<span th:text="${voucher.status_updatedate}"></span>)
         </td>
-        <td th:text="${#numbers.formatInteger(voucher.adjust_money, 0, 'COMMA')}"></td>
+        <td th:text="${#numbers.formatInteger(voucher.adjust_money, 0, 'COMMA') + '원'}"></td>
     </tr>
     </tbody>
 </table>
@@ -145,9 +145,12 @@
         // 기간 선택 옵션 동적 생성
         const $periodSelect = $('select[name="app_period"]');
         const currentYear = new Date().getFullYear();
-        for (let y = currentYear + 1; y >= currentYear - 3; y--) {
-            $periodSelect.append(new Option(`${y}년 하반기`, `${y}/2`));
-            $periodSelect.append(new Option(`${y}년 상반기`, `${y}/1`));
+        const quarters = ['1분기', '2분기', '3분기', '4분기'];
+        for (let i = 0; i < 3; i++) {
+            const y = currentYear + i;
+            for (let q = 1; q <= 4; q++) {
+                $periodSelect.append(new Option(`${y}년 ${quarters[q-1]}`, `${y}/${q}`));
+            }
         }
         $periodSelect.val(/*[[${pageRequestDTO.app_period}]]*/ '');
 

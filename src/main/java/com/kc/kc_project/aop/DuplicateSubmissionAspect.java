@@ -41,7 +41,6 @@ public class DuplicateSubmissionAspect {
 
             if (lastRequestTime != null && (currentTime - lastRequestTime < timeoutMillis)) {
                 log.warn("=== 중복 제출 감지됨 (무시 처리): {} ({}ms 이내) ===", uniqueRequestKey, timeoutMillis);
-                // 중복 요청일 경우, 아무것도 하지 않고 요청을 종료
                 return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(preventDuplicateSubmission);
             }
 

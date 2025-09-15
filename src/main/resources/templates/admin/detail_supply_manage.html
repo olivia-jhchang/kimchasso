@@ -32,7 +32,7 @@
         <div class="radio-group">
             <label><input type="radio" name="approve_YN" value="Y" th:checked="${supply.approve_YN == 'Y'}"> 등록</label>
             <label><input type="radio" name="approve_YN" value="N" th:checked="${supply.approve_YN == 'N'}"> 취소</label>
-            <label><input type="radio" name="approve_YN" value="X" th:checked="${supply.approve_YN == 'X'}"> 주의</label>
+            <label><input type="radio" name="approve_YN" value="X" th:checked="${supply.approve_YN == 'X'}"> 관리</label>
         </div>
         <div style="margin-top: 10px;">
             <textarea name="reject_reason" id="rejectReason" placeholder="취소 사유를 입력하세요"

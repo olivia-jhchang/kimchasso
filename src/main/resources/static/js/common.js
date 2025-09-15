@@ -10,7 +10,7 @@ $(function() {
 
             if (page === "mypage") {
                 const memberNum = $("#mypage").data("member-num");
-                page = page + "/" + smemberNum;
+                page = page + "/" + memberNum;
             }
 
             if (page === "") {
@@ -41,7 +41,6 @@ $(function() {
     $(function (){
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('error') === 'unauthorized') {
-    alert("로그인이 필요한 페이지 입니다.");
     history.replaceState({}, null, location.pathname);
 }
 })
@@ -51,7 +50,7 @@ $(function() {
         if(res.isLogin){
             $("#login")
                 .text("로그아웃")
-                .attr("data-page", "logout")
+                .attr("data-page", "")
                 .attr("id", "logout");
             $("#mypage")
                 .removeClass("none");
@@ -69,20 +68,29 @@ $(document).off('click').on("click", "#logout", function(e){
     e.preventDefault();
     e.stopImmediatePropagation();
 
-    if (confirm("로그아웃 하시겠습니까?")) {
-        $.ajax({
-            url: "/logout",
-            type: "GET",
-            success: function(res) {
-                if (res.code === 200) {
-                    location.href='/';
-                }
-            },
-            error: function(xhr) {
-                alert("로그아웃 실패:  " + xhr.status);
+    $('#popup-logout, #popup-overlay').show();
+});
+
+$(document).on("click", "#logout-confirm-btn", function() {
+    $.ajax({
+        url: "/logout",
+        type: "GET",
+        success: function(res) {
+            if (res.code === 200) {
+                // 성공 시 메인 페이지로 이동
+                location.href = '/';
+            } else {
+                alert("로그아웃 중 문제가 발생했습니다.");
             }
-        });
-    }
+        },
+        error: function(xhr) {
+            alert("로그아웃 실패: " + xhr.status);
+        },
+        complete: function() {
+            // 성공/실패와 관계없이 팝업을 닫습니다.
+            $(".popup-wrap, #popup-overlay").hide();
+        }
+    });
 });
 
 //로그인/회원가입

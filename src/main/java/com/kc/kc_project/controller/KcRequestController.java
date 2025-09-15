@@ -9,6 +9,7 @@ import com.kc.kc_project.dto.VoucherStatusDTO;
 import com.kc.kc_project.repository.KcRepository;
 import com.kc.kc_project.service.KcBoardService;
 import com.kc.kc_project.service.KcRequestService;
+import com.kc.kc_project.service.VoucherStatusService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -23,7 +24,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
-import java.util.Calendar;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -36,6 +38,7 @@ import java.util.Map;
 public class KcRequestController {
     private final KcRequestService kcRequestService;
     private final KcRepository kcRepository;
+    private final VoucherStatusService voucherStatusService;
 
     private String handleSpaRequest(HttpServletRequest request, String fragmentPath) {
         if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
@@ -56,12 +59,14 @@ public class KcRequestController {
         if (loginUser == null) {
             return null;
         }
-        return kcRequestService.getVoucherStatusForUser(loginUser.getMember_num(), period);
+        return kcRequestService.getVoucherStatusForUser(loginUser, period);
     }
 
     @GetMapping("/save")
     public String save(Model model, HttpServletRequest request) {
         model.addAttribute("request", new KcInfoDTO());
+        String kimchiUseLimit = kcRequestService.getKimchiUseLimit();
+        model.addAttribute("kimchiUseLimit", kimchiUseLimit);
         return handleSpaRequest(request, "request/request_save :: saveFragment");
     }
 
@@ -92,23 +97,45 @@ public class KcRequestController {
     }
 
     @GetMapping("/list")
-    public String findAll(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size,
-            Model model, HttpServletRequest request) {
+    public String findAll(@ModelAttribute PageRequestDTO pageRequestDTO,
+                          Model model, HttpServletRequest request, HttpSession session) {
 
-        List<KcInfoDTO> list = kcRequestService.findPageVoucher(page, size);
-        int totalCount = kcRequestService.countAllVoucher();
+        KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+        if (loginUser == null) {
+            return handleSpaRequest(request, "request/voucher_list");
+        }
+        pageRequestDTO.setMember_num(loginUser.getMember_num());
 
+        List<KcInfoDTO> list = kcRequestService.findPageVoucher(pageRequestDTO);
+        int totalCount = kcRequestService.countAllVoucher(pageRequestDTO);
+
+        int currentPage = pageRequestDTO.getPage();
+        int size = pageRequestDTO.getSize();
+        int totalPages = (int) Math.ceil((double) totalCount / size);
+        totalPages = Math.max(totalPages, 1);
+        int startPage = Math.max(1, currentPage - 2);
+        int endPage = Math.min(totalPages, currentPage + 2);
+
+        if (endPage - startPage < 4) {
+            if (startPage == 1) endPage = Math.min(totalPages, startPage + 4);
+            else if (endPage == totalPages) startPage = Math.max(1, endPage - 4);
+        }
+
+        // 모델에 데이터 추가
         model.addAttribute("KcRequestList", list);
-        model.addAttribute("currentPage", page);
-        model.addAttribute("totalPages", (int)Math.ceil((double)totalCount / size));
+        model.addAttribute("pageRequestDTO", pageRequestDTO); // DTO 자체를 전달하여 검색 조건 유지
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("pageNumbers", IntStream.rangeClosed(startPage, endPage).boxed().collect(Collectors.toList()));
+        model.addAttribute("startPage", startPage);
+        model.addAttribute("endPage", endPage);
+
         return handleSpaRequest(request, "request/voucher_list");
     }
 
     @GetMapping("detail/{requestNum}")
     public String findById(@PathVariable("requestNum") Long requestNum, Model model, HttpServletRequest request, HttpSession session, HttpServletResponse response) throws IOException {
-        KcInfoDTO kcInfoDTO = kcRequestService.findByIdVoucher(requestNum);
+        KcInfoDTO kcInfoDTO = kcRequestService.findByIdVoucherForRequest(requestNum);
         KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
         String userRole = (String) session.getAttribute("role");
 
@@ -122,12 +149,8 @@ public class KcRequestController {
             return null;
         }
 
-        if ("Y".equals(kcInfoDTO.getApprove_status())) {
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            response.setContentType("text/plain;charset=UTF-8");
-            response.getWriter().write("이미 승인 처리된 내역으로 수정할 수 없습니다.");
-            return null;
-        }
+        String kimchiUseLimit = kcRequestService.getKimchiUseLimit();
+        model.addAttribute("kimchiUseLimit", kimchiUseLimit);
 
         model.addAttribute("request", kcInfoDTO);
         return handleSpaRequest(request, "request/request_detail :: detailFragment");
@@ -173,6 +196,9 @@ public class KcRequestController {
     @GetMapping("/save_adjust")
     public String saveAdjust(Model model, HttpServletRequest request) {
         model.addAttribute("request", new KcInfoDTO());
+        String kimchiUseLimit = kcRequestService.getKimchiUseLimit();
+
+        model.addAttribute("kimchiUseLimit", kimchiUseLimit);
         return handleSpaRequest(request, "request/adjustment_save :: saveFragment");
     }
 
@@ -210,17 +236,41 @@ public class KcRequestController {
     }
 
     @GetMapping("/list_adjust")
-    public String findAllAdjust(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size,
-            Model model, HttpServletRequest request) {
+    public String findAllAdjust(@ModelAttribute PageRequestDTO pageRequestDTO,
+                                Model model, HttpServletRequest request, HttpSession session) {
 
-        List<KcInfoDTO> list = kcRequestService.findPageVoucherAdjust(page, size);
-        int totalCount = kcRequestService.countAllVoucherAdjust();
+        KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
+        if (loginUser == null) {
+            return handleSpaRequest(request, "request/adjustment_list");
+        }
+        pageRequestDTO.setMember_num(loginUser.getMember_num());
 
+        // DTO를 사용하여 목록과 총 개수 조회
+        List<KcInfoDTO> list = kcRequestService.findPageVoucherAdjust(pageRequestDTO);
+        int totalCount = kcRequestService.countAllVoucherAdjust(pageRequestDTO);
+
+        // DTO의 page, size를 사용하여 페이징 블록 계산
+        int currentPage = pageRequestDTO.getPage();
+        int size = pageRequestDTO.getSize();
+        int totalPages = (int) Math.ceil((double) totalCount / size);
+        totalPages = Math.max(totalPages, 1);
+        int startPage = Math.max(1, currentPage - 2);
+        int endPage = Math.min(totalPages, currentPage + 2);
+
+        if (endPage - startPage < 4) {
+            if (startPage == 1) endPage = Math.min(totalPages, startPage + 4);
+            else if (endPage == totalPages) startPage = Math.max(1, endPage - 4);
+        }
+
+        // 모델에 데이터 추가
         model.addAttribute("KcRequestList", list);
-        model.addAttribute("currentPage", page);
-        model.addAttribute("totalPages", (int)Math.ceil((double)totalCount / size));
+        model.addAttribute("pageRequestDTO", pageRequestDTO);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("pageNumbers", IntStream.rangeClosed(startPage, endPage).boxed().collect(Collectors.toList()));
+        model.addAttribute("startPage", startPage);
+        model.addAttribute("endPage", endPage);
+
         return handleSpaRequest(request, "request/adjustment_list");
     }
 
@@ -239,15 +289,21 @@ public class KcRequestController {
             response.getWriter().write("권한이 없는 접근입니다.");
             return null;
         }
+        String kimchiUseLimit = kcRequestService.getKimchiUseLimit();
 
-        if ("Y".equals(kcInfoDTO.getApprove_status()) || "E".equals(kcInfoDTO.getApprove_status())) {
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            response.setContentType("text/plain;charset=UTF-8");
-            response.getWriter().write("이미 처리된 내역으로 수정할 수 없습니다.");
-            return null;
-        }
+        VoucherStatusDTO statusDTO = voucherStatusService.findStatusByPeriod(kcInfoDTO.getRaw_app_period());
+        long kimchiPrice = (statusDTO != null && statusDTO.getKimchi_price() != null) ? statusDTO.getKimchi_price() : 0L;
 
+        Map<String, Object> voucherUsage = kcRequestService.getVoucherUsage(kcInfoDTO.getVoucher_request_num());
+        long totalVoucherKg = ((Number) voucherUsage.getOrDefault("supply_limit", 0)).longValue();
+        long usedVoucherKg = ((Number) voucherUsage.getOrDefault("used_kg", 0)).longValue();
+
+        model.addAttribute("kimchiUseLimit", kimchiUseLimit);
+        model.addAttribute("kimchiPrice", kimchiPrice);
+        model.addAttribute("totalVoucherKg", totalVoucherKg);
+        model.addAttribute("usedVoucherKg", usedVoucherKg);
         model.addAttribute("request", kcInfoDTO);
+
         return handleSpaRequest(request, "request/adjustment_detail :: detailFragment");
     }
 
@@ -377,11 +433,19 @@ public class KcRequestController {
 
     @GetMapping("/approved-restaurants")
     @ResponseBody
-    public List<KcInfoDTO> getApprovedRestaurants(@RequestParam("period") String period, HttpSession session) {
+    public List<KcInfoDTO> getApprovedRestaurants(@RequestParam("period") String period,
+                                                  @RequestParam(value="current_adjust_num", required=false) Long currentAdjustRequestNum, // [수정] 파라미터 추가
+                                                  HttpSession session) {
         KcBoardDTO loginUser = (KcBoardDTO) session.getAttribute("loginUser");
         if (loginUser == null) {
             return new java.util.ArrayList<>();
         }
-        return kcRepository.findApprovedVouchersByUserAndPeriod(loginUser.getMember_num(), period);
+        return kcRequestService.findApprovedVouchersForQuarter(loginUser.getMember_num(), period, currentAdjustRequestNum);
+    }
+
+    @GetMapping("/voucher-usage/{voucherRequestNum}")
+    @ResponseBody
+    public Map<String, Object> getVoucherUsage(@PathVariable("voucherRequestNum") Long voucherRequestNum) {
+        return kcRequestService.getVoucherUsage(voucherRequestNum);
     }
 }

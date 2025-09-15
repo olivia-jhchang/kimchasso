@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,25 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class KcRepository {
     private final SqlSessionTemplate sql;
+
+    public List<KcInfoDTO> searchMyVouchers(PageRequestDTO pageRequestDTO){
+        return sql.selectList("KcVoucher.searchMyVouchers", pageRequestDTO);
+    }
+
+    // 바우처 카운트 메서드
+    public int countMyVouchers(PageRequestDTO pageRequestDTO){
+        return sql.selectOne("KcVoucher.countMyVouchers", pageRequestDTO);
+    }
+
+    // 정산 검색 메서드
+    public List<KcInfoDTO> searchMyAdjusts(PageRequestDTO pageRequestDTO){
+        return sql.selectList("KcVoucher.searchMyAdjusts", pageRequestDTO);
+    }
+
+    // 정산 카운트 메서드
+    public int countMyAdjusts(PageRequestDTO pageRequestDTO){
+        return sql.selectOne("KcVoucher.countMyAdjusts", pageRequestDTO);
+    }
 
     //게시판 관련
     public void save(KcBoardDTO kcBoardDTO){
@@ -112,12 +132,18 @@ public class KcRepository {
         param.put("company_name", kcInfoDTO.getCompany_name());
         param.put("app_period", kcInfoDTO.getApp_period());
         param.put("originalFilename", kcInfoDTO.getOriginalFilename());
+        param.put("supply_money", kcInfoDTO.getSupply_money());
         sql.insert("KcVoucher.save", param);
     }
 
     public KcInfoDTO findByIdVoucher(Long request_num){
         return sql.selectOne("KcVoucher.findById", request_num);
     }
+
+    public KcInfoDTO findByIdForRequest(Long request_num) {
+        return sql.selectOne("KcVoucher.findByIdForRequest", request_num);
+    }
+
 
     public void updateVoucher(KcInfoSaveDTO kcInfoDTO, byte[] supportDocs, boolean deleteSupportDocs) {
         Map<String, Object> param = new HashMap<>();
@@ -137,14 +163,17 @@ public class KcRepository {
         sql.delete("KcVoucher.delete", request_num);
     }
 
-    public int countAllVoucher(){
-        return sql.selectOne("KcVoucher.countAllVoucher");
+    public int countAllVoucher(Long memberNum){
+        Map<String, Object> params = new HashMap<>();
+        params.put("member_num", memberNum);
+        return sql.selectOne("KcVoucher.countAllVoucher", params);
     }
 
-    public List<KcInfoDTO> findPageVoucher(int offset, int size){
+    public List<KcInfoDTO> findPageVoucher(int offset, int size, Long memberNum){
         Map<String,Object> params = new HashMap<>();
         params.put("offset", offset);
         params.put("size", size);
+        params.put("member_num", memberNum);
         return sql.selectList("KcVoucher.findPage",params);
     }
 
@@ -161,6 +190,7 @@ public class KcRepository {
         param.put("supplyOriginalFilename", kcInfoDTO.getSupplyOriginalFilename());
         param.put("adjust_money", kcInfoDTO.getAdjust_money());
         param.put("region", region);
+        param.put("voucher_request_num", kcInfoDTO.getVoucher_request_num());
         sql.insert("KcVoucher.saveAdjust", param);
     }
 
@@ -198,14 +228,17 @@ public class KcRepository {
         sql.delete("KcVoucher.deleteAdjust", request_num);
     }
 
-    public int countAllVoucherAdjust(){
-        return sql.selectOne("KcVoucher.countAllVoucherAdjust");
+    public int countAllVoucherAdjust(Long memberNum){
+        Map<String, Object> params = new HashMap<>();
+        params.put("member_num", memberNum);
+        return sql.selectOne("KcVoucher.countAllVoucherAdjust", params);
     }
 
-    public List<KcInfoDTO> findPageVoucherAdjust(int offset, int size){
+    public List<KcInfoDTO> findPageVoucherAdjust(int offset, int size, Long memberNum){
         Map<String,Object> params = new HashMap<>();
         params.put("offset", offset);
         params.put("size", size);
+        params.put("member_num", memberNum);
         return sql.selectList("KcVoucher.findPageAdjust", params);
     }
 
@@ -217,8 +250,15 @@ public class KcRepository {
         return sql.selectOne("KcVoucher.findSupportDocsByIdAdjust", requestNum);
     }
 
-    public void updateVoucherStatus(KcInfoDTO dto) {
-        sql.update("KcVoucher.updateStatus", dto);
+    public int updateVoucherStatus(KcInfoDTO dto) {
+        return sql.update("KcVoucher.updateStatus", dto);
+    }
+
+    public void updateVoucherStatusP(Long requestNum, String status) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("request_num", requestNum);
+        params.put("approve_status", status);
+        sql.update("KcVoucher.updateVoucherStatusById", params);
     }
 
     public List<KcInfoDTO> searchAdjustList(PageRequestDTO dto) {
@@ -229,8 +269,8 @@ public class KcRepository {
         return sql.selectOne("KcVoucher.countSearchAdjustList", dto);
     }
 
-    public void updateAdjustStatus(KcInfoDTO dto) {
-        sql.update("KcVoucher.updateAdjustStatus", dto);
+    public int updateAdjustStatus(KcInfoDTO dto) {
+        return sql.update("KcVoucher.updateAdjustStatus", dto);
     }
 
     public List<KcBoardDTO> searchSuppliers(PageRequestDTO dto) {
@@ -348,14 +388,27 @@ public class KcRepository {
         sql.update("KcBoard.updateTotalCompletedAmount", memberNum);
     }
 
-    public void updateAdjustCompletion(KcInfoDTO dto) {
-        sql.update("KcVoucher.updateAdjustCompletion", dto);
+    public int updateAdjustCompletion(KcInfoDTO dto) {
+        return sql.update("KcVoucher.updateAdjustCompletion", dto);
     }
 
     //바우처 현황 엑셀등록
     public Long findMemberNumByCompanyNum(String companyNum) {
         return sql.selectOne("KcBoard.findMemberNumByCompanyNum", companyNum);
     }
+
+    public boolean checkDuplicateCompanyNum(String companyNum) {
+        Integer count = sql.selectOne("KcBoard.checkDuplicateCompanyNum", companyNum);
+        return count != null && count > 0;
+    }
+
+    public List<String> findExistingCompanyNums(List<String> companyNums) {
+        if (companyNums == null || companyNums.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return sql.selectList("KcBoard.findExistingCompanyNums", companyNums);
+    }
+
     public void updateCeoName(String companyNum, String ceoName) {
         Map<String, Object> params = new HashMap<>();
         params.put("company_num", companyNum);
@@ -387,18 +440,18 @@ public class KcRepository {
     }
 
     //바우쳐 승인 유효성 check
-    public Long sumAppliedAmountByUserAndPeriod(Long memberNum, String period) {
+    public Long sumAppliedAmountByUserAndPeriod(Long memberNum, List<String> periods) {
         Map<String, Object> params = new HashMap<>();
         params.put("memberNum", memberNum);
-        params.put("appPeriod", period);
+        params.put("appPeriods", periods);
         Long result = sql.selectOne("KcVoucher.sumAppliedAmountByUserAndPeriod", params);
         return result != null ? result : 0L;
     }
 
-    public Long sumCompletedAmountByUserAndPeriod(Long memberNum, String period) {
+    public Long sumCompletedAmountByUserAndPeriod(Long memberNum, List<String> periods) {
         Map<String, Object> params = new HashMap<>();
         params.put("memberNum", memberNum);
-        params.put("appPeriod", period);
+        params.put("appPeriods", periods);
         Long result = sql.selectOne("KcVoucher.sumCompletedAmountByUserAndPeriod", params);
         return result != null ? result : 0L;
     }
@@ -415,10 +468,12 @@ public class KcRepository {
         sql.update("KcBoard.updateMemberTempTotalAmount", params);
     }
 
-    public List<KcInfoDTO> findApprovedVouchersByUserAndPeriod(Long memberNum, String appPeriod) {
+    public List<KcInfoDTO> findApprovedVouchersByUserAndPeriod(Long memberNum, String appPeriod, String quarterlyPeriod, Long currentAdjustRequestNum) {
         Map<String, Object> params = new HashMap<>();
         params.put("memberNum", memberNum);
         params.put("appPeriod", appPeriod);
+        params.put("quarterlyPeriod", quarterlyPeriod);
+        params.put("currentAdjustRequestNum", currentAdjustRequestNum);
         return sql.selectList("KcVoucher.findApprovedVouchersByUserAndPeriod", params);
     }
 
@@ -430,4 +485,70 @@ public class KcRepository {
     public List<String> findAllRegions() {
         return sql.selectList("KcBoard.findAllRegions");
     }
+
+    public boolean existsSettlementForQuarter(Long memberNum, String appPeriod, Long requestNum) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("memberNum", memberNum);
+        params.put("appPeriod", appPeriod);
+        params.put("requestNum", requestNum); // 수정 시 자기 자신은 중복 체크에서 제외
+        Integer count = sql.selectOne("KcVoucher.checkExistingSettlementForQuarter", params);
+        return count != null && count > 0;
+    }
+
+    public List<Long> findUsedVoucherIdsForQuarter(Long memberNum, String quarterlyPeriod, Long currentAdjustRequestNum) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("memberNum", memberNum);
+        params.put("quarterlyPeriod", quarterlyPeriod);
+        params.put("currentAdjustRequestNum", currentAdjustRequestNum);
+        return sql.selectList("KcVoucher.findUsedVoucherIdsForQuarter", params);
+    }
+
+    public String findKimchiPriceByPeriod(String appPeriod) {
+        return sql.selectOne("VoucherStatus.selectKimchiPriceByPeriod", appPeriod);
+    }
+
+    public void updateKimchiPrice(String period, String price) {
+        Map<String, String> params = new HashMap<>();
+        params.put("sub_category", period);
+        params.put("value_col", price);
+        sql.update("VoucherStatus.updateKimchiPrice", params);
+    }
+
+    public String findKimchiUseLimit() {
+        return sql.selectOne("VoucherStatus.selectKimchiUseLimit");
+    }
+
+    public KcInfoDTO findVoucherBaseInfoById(Long requestNum) {
+        return sql.selectOne("KcVoucher.findVoucherBaseInfoById", requestNum);
+    }
+
+    public Long sumUsedKgForVoucher(Long voucherRequestNum) {
+        return sql.selectOne("KcVoucher.sumUsedKgForVoucher", voucherRequestNum);
+    }
+
+    //기간별 공급업체 조회
+    public List<Long> findEligibleSuppliersByPeriod(String appPeriod) {
+        return sql.selectList("VoucherStatus.findEligibleSuppliersByPeriod", appPeriod);
+    }
+
+    public void deleteEligibilityByPeriod(String appPeriod) {
+        sql.delete("VoucherStatus.deleteEligibilityByPeriod", appPeriod);
+    }
+
+    public void insertEligibility(String appPeriod, List<Long> supplierIds) {
+        if (supplierIds == null || supplierIds.isEmpty()) return;
+        Map<String, Object> params = new HashMap<>();
+        params.put("appPeriod", appPeriod);
+        params.put("supplierIds", supplierIds);
+        sql.insert("VoucherStatus.insertEligibility", params);
+    }
+
+    public boolean isSupplierEligible(String appPeriod, String companyNum) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("appPeriod", appPeriod);
+        params.put("companyNum", companyNum);
+        Integer count = sql.selectOne("VoucherStatus.isSupplierEligible", params);
+        return count != null && count > 0;
+    }
+
 }

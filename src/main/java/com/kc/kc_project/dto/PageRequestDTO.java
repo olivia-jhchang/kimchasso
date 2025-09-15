@@ -23,6 +23,9 @@ public class PageRequestDTO {
     private List<String> restauran_names;
     private String company_name;
     private String app_period;
+    private Long member_num;
+    private String search_year;
+    private String search_period;
 
     public int getOffset() {
         return (page - 1) * size;

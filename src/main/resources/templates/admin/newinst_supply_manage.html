@@ -11,24 +11,29 @@
             <fieldset>
                 <div class="section-content">
                     <div class="form-group">
-                        <label for="company_name">업체명 (*)</label>
-                        <input type="text" id="company_name" name="company_name">
+                        <label for="company_name">업체명</label>
+                        <input type="text" id="company_name" name="company_name" class="direct-required">
                     </div>
                     <div class="form-group">
-                        <label for="company_num">사업자등록번호 (*)</label>
-                        <input type="text" id="company_num" name="company_num" maxlength="12">
+                        <label for="company_num">사업자등록번호</label>
+                        <input type="text" id="company_num" name="company_num" maxlength="12" class="direct-required">
                     </div>
                     <div class="form-group">
                         <label for="ceo_name">대표자명</label>
-                        <input type="text" id="ceo_name" name="ceo_name">
+                        <input type="text" id="ceo_name" name="ceo_name" class="direct-required">
                     </div>
                     <div class="form-group">
                         <label for="phone_num">대표연락처</label>
-                        <input type="text" id="phone_num" name="manager_phone">
+                        <input type="text" id="phone_num" name="manager_phone" class="direct-required">
                     </div>
                     <div class="form-group">
                         <label for="region">지역</label>
-                        <input type="text" id="region" name="region">
+                        <select id="region" name="region" class="direct-required">
+                            <option value="">-- 지역 선택 --</option>
+                            <option value="서울">서울</option>
+                            <option value="경기">경기</option>
+                            <option value="강원">강원</option>
+                        </select>
                     </div>
                 </div>
             </fieldset>
@@ -43,7 +48,7 @@
                 <div class="section-content">
                     <div class="form-group">
                         <label for="excelFile">파일 선택</label>
-                        <input type="file" id="excelFile" name="excelFile">
+                        <input type="file" id="excelFile" name="excelFile" accept=".xlsx, .xls, .csv">
                     </div>
                 </div>
             </fieldset>
@@ -51,34 +56,78 @@
 
         <div class="btn-wrap">
             <button type="button" class="btn btn-secondary" id="backBtn">목록으로</button>
-            <button type="submit" class="btn btn-primary">등록하기</button>
+            <button type="button" class="btn btn-primary" id="submitBtn">등록하기</button>
         </div>
     </form>
 </div>
 
+<div id="admin-popup-excel-confirm" class="popup-wrap" style="display:none;">
+    <div class="popup">
+        <h4>등록 정보 확인</h4>
+        <p><strong>등록 공급업체:</strong> <span id="confirm-new-count"></span> 건</p>
+        <p style="color: #dc3545;"><strong>중복 공급업체:</strong> <span id="confirm-duplicate-count"></span> 건</p>
+        <hr>
+        <p>이 정보로 등록 하시겠습니까?</p>
+        <div class="popup-btns" style="text-align: right; margin-top: 15px;">
+            <button class="admin-popup-close" type="button">취소</button>
+            <button id="final-excel-save-btn" type="button">확인</button>
+        </div>
+    </div>
+</div>
+
+
 <script>
     $(document).ready(function() {
+        const $form = $('#newSupplyForm');
+        const $directInputs = $('.direct-required');
+        const $submitBtn = $('#submitBtn');
+        const $companyNumInput = $('#company_num');
+        const $excelFileInput = $('#excelFile');
+
+        function validateDirectInputs() {
+            let allFilled = true;
+            $directInputs.each(function() {
+                if ($(this).val().trim() === '') {
+                    allFilled = false;
+                    return false; // loop exit
+                }
+            });
+            $submitBtn.prop('disabled', !allFilled);
+        }
+
+        function validateFileInput() {
+            const hasFile = $excelFileInput[0].files.length > 0;
+            $submitBtn.prop('disabled', !hasFile);
+        }
+
+
         function toggleFormSections() {
-        const isDirectSelected = $('input[name="register_type"][value="direct"]').is(':checked');
+            const isDirectSelected = $('input[name="register_type"][value="direct"]').is(':checked');
 
             $('#direct-input-section').toggleClass('active', isDirectSelected).toggleClass('disabled-section', !isDirectSelected);
             $('#direct-input-section fieldset').prop('disabled', !isDirectSelected);
 
             $('#file-upload-section').toggleClass('active', !isDirectSelected).toggleClass('disabled-section', isDirectSelected);
             $('#file-upload-section fieldset').prop('disabled', isDirectSelected);
+
+            if (isDirectSelected) {
+                validateDirectInputs();
+            } else {
+                validateFileInput();
+            }
         }
 
         $('input[name="register_type"]').change(toggleFormSections);
+        $directInputs.on('keyup change', validateDirectInputs);
+        $excelFileInput.on('change', validateFileInput);
 
-        toggleFormSections();
+        $('#phone_num').on('input', function() {
+            $(this).val($(this).val().replace(/[^0-9]/g, ''));
+        });
 
-
-        // 사업자등록번호에 하이픈(-) 자동 추가
         $('#company_num').on('input', function() {
-            let value = $(this).val().replace(/[^0-9]/g, '');
-            if (value.length > 10) {
-                value = value.substring(0, 10); // 10자리까지만 허용
-            }
+            let value = $(this).val().replace(/[^0-g]/g, '');
+            if (value.length > 10) { value = value.substring(0, 10); }
 
             let formattedValue = '';
             if (value.length > 5) {
@@ -90,5 +139,67 @@
             }
             $(this).val(formattedValue);
         });
+
+        $submitBtn.on('click', function(e) {
+            e.preventDefault();
+            const isDirectRegister = $('input[name="register_type"][value="direct"]').is(':checked');
+
+            if (isDirectRegister) {
+                $.ajax({
+                    type: 'POST',
+                    url: '/admin/supply/check-duplicate',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ company_num: $companyNumInput.val() }),
+                    success: function(response) {
+                        if (response.isDuplicate) {
+                            $('#admin-popup-duplicate, #admin-popup-overlay').show();
+                        } else {
+                            $("#admin-popup-save, #admin-popup-overlay").show();
+                        }
+                    },
+                    error: function() { alert('중복 확인 중 오류가 발생했습니다.'); }
+                });
+            } else {
+                const fileInput = $('#excelFile')[0];
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    alert("업로드할 엑셀/CSV 파일을 선택해주세요.");
+                    return;
+                }
+                $.ajax({
+                    type: "POST",
+                    url: "/admin/supply/excel/preview",
+                    data: new FormData($form[0]),
+                    processData: false,
+                    contentType: false,
+                    success: function(response) {
+                        $('#confirm-new-count').text(response.newCount || 0);
+                        $('#confirm-duplicate-count').text(response.duplicateCount || 0);
+                        $("#admin-popup-excel-confirm, #admin-popup-overlay").show();
+                    },
+                    error: function(xhr) { alert("엑셀 파일 분석 실패: " + (xhr.responseJSON ? xhr.responseJSON.error : "서버 오류")); }
+                });
+            }
+        });
+
+        $('#final-excel-save-btn').on('click', function() {
+            const formData = new FormData($form[0]);
+            $.ajax({
+                type: 'POST',
+                url: '/admin/supply/create',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (response) {
+                    alert(response);
+                    $("#admin-content").load(`/admin/option/4`);
+                },
+                error: function (xhr) { alert('오류: ' + xhr.responseText); },
+                complete: function() {
+                    $(".popup-wrap, #admin-popup-overlay").hide();
+                }
+            });
+        });
+
+        toggleFormSections();
     });
 </script>

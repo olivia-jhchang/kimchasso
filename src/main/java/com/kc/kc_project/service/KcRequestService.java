@@ -5,37 +5,41 @@ import com.kc.kc_project.repository.KcRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class KcRequestService {
     private final KcRepository kcRepository;
+    private static final Logger log = LoggerFactory.getLogger(KcRequestService.class);
 
     public void saveVoucher(KcInfoSaveDTO kcInfoSaveDTO, byte[] supportDocs) {
         kcRepository.saveVoucher(kcInfoSaveDTO, supportDocs);
     }
 
-    public int countAllVoucher(){
-        return kcRepository.countAllVoucher();
+    public int countAllVoucher(PageRequestDTO pageRequestDTO){
+        return kcRepository.countMyVouchers(pageRequestDTO);
     }
 
-    public List<KcInfoDTO> findPageVoucher(int page, int size) {
-        int offset = (page - 1) * size;
-        return kcRepository.findPageVoucher(offset, size);
+    public List<KcInfoDTO> findPageVoucher(PageRequestDTO pageRequestDTO) {
+        return kcRepository.searchMyVouchers(pageRequestDTO);
     }
 
     public KcInfoDTO findByIdVoucher(Long requestNum) {
         return kcRepository.findByIdVoucher(requestNum);
+    }
+
+    public KcInfoDTO findByIdVoucherForRequest(Long requestNum) {
+        return kcRepository.findByIdForRequest(requestNum);
     }
 
     public void updateVoucher(KcInfoSaveDTO kcInfoSaveDTO, byte[] supportDocs, boolean deleteSupportDocs) {
@@ -47,21 +51,49 @@ public class KcRequestService {
     }
 
     //정산
+    @Transactional
     public void saveVoucherAdjust(KcInfoSaveDTO kcInfoSaveDTO, byte[] supportDocs, byte[] supplyDocs) {
-        if (!kcRepository.isVoucherApproved(kcInfoSaveDTO)) {
-            throw new IllegalArgumentException("해당 분기에 승인되지 않은 외식업체입니다. 정보를 다시 확인해주세요.");
+        String quarterlyPeriod = kcInfoSaveDTO.getApp_period();
+        Long voucherRequestNum = kcInfoSaveDTO.getVoucher_request_num();
+        Long newUsageKg = kcInfoSaveDTO.getAdjust_money(); // adjust_money는 이제 kg 값을 의미
+
+        if (voucherRequestNum == null || newUsageKg == null) {
+            throw new IllegalArgumentException("필수 정보(바우처 선택, 사용량)가 누락되었습니다.");
         }
+
+        KcInfoDTO voucherInfo = kcRepository.findVoucherBaseInfoById(voucherRequestNum);
+        if (voucherInfo == null) {
+            throw new IllegalArgumentException("존재하지 않는 바우처입니다.");
+        }
+        Long supplyLimit = voucherInfo.getSupply_money();
+        Long alreadyUsedKg = kcRepository.sumUsedKgForVoucher(voucherRequestNum);
+
+        if ((alreadyUsedKg + newUsageKg) > supplyLimit) {
+            throw new IllegalArgumentException("신청량이 바우처의 잔여량을 초과합니다. (잔여량: " + (supplyLimit - alreadyUsedKg) + "kg)");
+        }
+
         String region = kcRepository.findRegionByVoucherInfo(kcInfoSaveDTO);
+        kcInfoSaveDTO.setApp_period(quarterlyPeriod);
+
         kcRepository.saveVoucherAdjust(kcInfoSaveDTO, supportDocs, supplyDocs, region);
     }
 
-    public int countAllVoucherAdjust() {
-        return kcRepository.countAllVoucherAdjust();
+    public Map<String, Object> getVoucherUsage(Long voucherRequestNum) {
+        Map<String, Object> usageData = new HashMap<>();
+        KcInfoDTO voucherInfo = kcRepository.findVoucherBaseInfoById(voucherRequestNum);
+        Long usedKg = kcRepository.sumUsedKgForVoucher(voucherRequestNum);
+
+        usageData.put("supply_limit", voucherInfo != null ? voucherInfo.getSupply_money() : 0);
+        usageData.put("used_kg", usedKg);
+        return usageData;
     }
 
-    public List<KcInfoDTO> findPageVoucherAdjust(int page, int size) {
-        int offset = (page - 1) * size;
-        return kcRepository.findPageVoucherAdjust(offset, size);
+    public int countAllVoucherAdjust(PageRequestDTO pageRequestDTO) {
+        return kcRepository.countMyAdjusts(pageRequestDTO);
+    }
+
+    public List<KcInfoDTO> findPageVoucherAdjust(PageRequestDTO pageRequestDTO) {
+        return kcRepository.searchMyAdjusts(pageRequestDTO);
     }
 
     public KcInfoDTO findByIdVoucherAdjust(Long requestNum) {
@@ -93,7 +125,10 @@ public class KcRequestService {
     }
 
     public void updateVoucherStatus(KcInfoDTO dto) {
-        kcRepository.updateVoucherStatus(dto);
+        int updatedRows = kcRepository.updateVoucherStatus(dto);
+        if (updatedRows == 0) {
+            throw new IllegalArgumentException("이미 삭제되었거나 존재하지 않는 신청 정보입니다.");
+        }
     }
 
     public List<KcInfoDTO> searchAdjustList(PageRequestDTO pageRequestDTO) {
@@ -104,8 +139,22 @@ public class KcRequestService {
         return kcRepository.countSearchAdjustList(pageRequestDTO);
     }
 
+    @Transactional
     public void updateAdjustStatus(KcInfoDTO dto) {
-        kcRepository.updateAdjustStatus(dto);
+        int updatedRows;
+        if ("E".equals(dto.getApprove_status())) {
+            if (dto.getAdjust_money() == null || (dto.getDeposit_date() == null || dto.getDeposit_date().isEmpty())) {
+                throw new IllegalArgumentException("정산 완료 처리 시, 입금일은 필수입니다.");
+            }
+            dto.setComplete_adjust(dto.getAdjust_money());
+            updatedRows = kcRepository.updateAdjustCompletion(dto);
+        } else {
+            updatedRows = kcRepository.updateAdjustStatus(dto);
+        }
+
+        if (updatedRows == 0) {
+            throw new IllegalArgumentException("이미 삭제되었거나 존재하지 않는 신청 정보입니다.");
+        }
     }
 
     public int countAdjustListForStatusPage(PageRequestDTO dto) {
@@ -374,21 +423,100 @@ public class KcRequestService {
         };
     }
 
-    public VoucherStatusDTO getVoucherStatusForUser(Long memberNum, String period) {
-        VoucherStatusDTO status = kcRepository.selectStatusByPeriod(period);
+    public String getKimchiUseLimit() {
+        return kcRepository.findKimchiUseLimit();
+    }
+
+    public VoucherStatusDTO getVoucherStatusForUser(KcBoardDTO loginUser, String quarterlyPeriod) {
+        if (quarterlyPeriod == null || quarterlyPeriod.contains("undefined") || !quarterlyPeriod.contains("/")) {
+            VoucherStatusDTO emptyStatus = new VoucherStatusDTO();
+            emptyStatus.setKimchi_price(0L);
+            return emptyStatus;
+        }
+
+        String semiAnnualPeriod = convertToSemiAnnualPeriod(quarterlyPeriod);
+
+        // 사용자의 신청 자격 여부를 확인
+        boolean isEligible = kcRepository.isSupplierEligible(semiAnnualPeriod, loginUser.getCompany_num());
+
+        VoucherStatusDTO status = kcRepository.selectStatusByPeriod(semiAnnualPeriod);
         if (status == null) {
-            status = new VoucherStatusDTO(); // 데이터가 없을 경우 기본 객체 생성
+            status = new VoucherStatusDTO();
             status.setIndividual_limit(0L);
         }
 
-        Long appliedAmount = kcRepository.sumAppliedAmountByUserAndPeriod(memberNum, period);
-        Long completedAmount = kcRepository.sumCompletedAmountByUserAndPeriod(memberNum, period);
+        status.setEligible(isEligible); // DTO에 자격 여부 설정
+
+        String priceStr = kcRepository.findKimchiPriceByPeriod(semiAnnualPeriod);
+        status.setKimchi_price(priceStr != null ? Long.parseLong(priceStr) : 0L);
+
+        List<String> associatedQuarters = getAssociatedQuarters(quarterlyPeriod);
+
+        Long memberNum = loginUser.getMember_num();
+        Long appliedAmount = kcRepository.sumAppliedAmountByUserAndPeriod(memberNum, associatedQuarters);
+        Long completedAmount = kcRepository.sumCompletedAmountByUserAndPeriod(memberNum, associatedQuarters);
 
         status.setApplied_voucher_amount(appliedAmount);
         status.setCompleted_amount(completedAmount);
 
-        status.setRemaining_voucher_amount(status.getIndividual_limit() - (appliedAmount + completedAmount));
+        long maxApplicable = status.getIndividual_limit() - (appliedAmount + completedAmount);
+        status.setMax_applicable_amount(Math.max(0, maxApplicable));
 
         return status;
     }
+
+    private String convertToSemiAnnualPeriod(String quarterlyPeriod) {
+        String[] parts = quarterlyPeriod.split("/");
+        String year = parts[0];
+        int quarter;
+        try {
+            quarter = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("잘못된 형식의 기간 값입니다: " + quarterlyPeriod);
+        }
+
+        switch (quarter) {
+            case 1:
+            case 2:
+            case 5:
+                return year + "/5";
+            case 3:
+            case 4:
+            case 6:
+                return year + "/6";
+            default:
+                throw new IllegalArgumentException("잘못된 분기 값입니다: " + quarterlyPeriod);
+        }
+    }
+
+    private List<String> getAssociatedQuarters(String quarterlyPeriod) {
+        if (quarterlyPeriod == null || !quarterlyPeriod.contains("/")) return List.of();
+        String[] parts = quarterlyPeriod.split("/");
+        String year = parts[0];
+        int value;
+        try {
+            value = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException e) {
+            return List.of();
+        }
+
+        switch (value) {
+            case 1:
+            case 2:
+            case 5:
+                return Arrays.asList(year + "/1", year + "/2");
+            case 3:
+            case 4:
+            case 6:
+                return Arrays.asList(year + "/3", year + "/4");
+            default:
+                return List.of();
+        }
+    }
+
+    public List<KcInfoDTO> findApprovedVouchersForQuarter(Long memberNum, String quarterlyPeriod, Long currentAdjustRequestNum) {
+        String semiAnnualPeriod = convertToSemiAnnualPeriod(quarterlyPeriod);
+        return kcRepository.findApprovedVouchersByUserAndPeriod(memberNum, semiAnnualPeriod, quarterlyPeriod, currentAdjustRequestNum);
+    }
+
 }

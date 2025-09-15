@@ -2,17 +2,75 @@
 <div class="modal-period-selector">
     <select id="modal-year-select"></select> 년
     <select id="modal-quarter-select">
-        <option value="1">상반기</option>
-        <option value="2">하반기</option>
+        <option value="5">상반기</option>
+        <option value="6">하반기</option>
     </select>
 </div>
-<hr>
-<p id="no-data-msg" style="color: red; display: none;">선택하신 분기의 데이터가 없습니다. 새로 등록해주세요.</p>
+<!--<hr>-->
+<!--<p id="no-data-msg" style="color: red; display: none;">선택하신 분기의 데이터가 없습니다. 새로 등록해주세요.</p>-->
 
 <form id="settings-form">
     <input type="hidden" id="modal-status-id">
-    <p>총 지원예산: <input type="number" id="modal-total-budget" placeholder="숫자만 입력"> 원</p>
-    <p>개별 지원상한액: <input type="number" id="modal-individual-limit" placeholder="숫자만 입력"> 원</p>
+    <hr style="margin: 20px 0;">
+    <div>지원 규모</div>
+    <p>1kg :
+        <input type="number" id="modal-kimchi-price"> 원
+    </p>
+    <p>총 지원예산(kg):
+        <input type="number" id="modal-total-budget"> kg
+        <input type="text" id="display-total-budget-amount" readonly style="border:none; background: #f0f0f0; text-align:right; width: 150px;"> 원
+    </p>
+    <p>개별 지원상한액(kg):
+        <input type="number" id="modal-individual-limit"> kg
+    </p>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; margin-bottom: 10px;">
+        <span id="selected-supplier-count" style="font-weight: bold;">선택된 공급업체: 0개</span>
+        <div class="search-area">
+            <input type="text" id="supplier-search-input" placeholder="공급업체명 검색">
+            <button type="button" id="excel-select-btn" class="btn btn-secondary">엑셀 등록</button>
+            <input type="file" id="excel-file-input" style="display: none;" accept=".xlsx, .xls, .csv">
+        </div>
+    </div>
+
+
+    <div id="supplier-eligibility-table" style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+            <tr style="background-color: #f2f2f2;">
+                <th style="width: 5%; padding: 8px; border: 1px solid #ddd;">
+                    <input type="checkbox" id="selectAllSuppliers">
+                </th>
+                <th style="width: 10%; padding: 8px; border: 1px solid #ddd;">No.</th>
+                <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">공급업체명</th>
+                <th style="width: 25%; padding: 8px; border: 1px solid #ddd;">사업자등록번호</th>
+                <th style="width: 15%; padding: 8px; border: 1px solid #ddd;">상태</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(supplierList)}">
+                <td colspan="5" style="text-align: center; padding: 10px; border: 1px solid #ddd;">등록된 공급업체가 없습니다.</td>
+            </tr>
+            <tr th:each="supplier : ${supplierList}">
+                <td style="text-align: center; padding: 8px; border: 1px solid #ddd;">
+                    <input type="checkbox" name="eligibleSuppliers" th:value="${supplier.member_num}"
+                           th:disabled="${supplier.approve_YN != 'Y'}" th:attr="data-company-num=${supplier.company_num}">
+                </td>
+                <td th:text="${supplier.member_num}" style="text-align: center; padding: 8px; border: 1px solid #ddd;"></td>
+                <td th:text="${supplier.company_name}" style="padding: 8px; border: 1px solid #ddd;"></td>
+                <td th:text="${supplier.company_num}" style="text-align: center; padding: 8px; border: 1px solid #ddd;"></td>
+                <td style="text-align: center; padding: 8px; border: 1px solid #ddd;">
+                     <span th:switch="${supplier.approve_YN}">
+                        <span th:case="'Y'">등록</span>
+                        <span th:case="'N'">취소</span>
+                        <span th:case="'X'">주의</span>
+                        <span th:case="*">-</span>
+                    </span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </form>
 
 <div class="modal-buttons">
@@ -20,8 +78,8 @@
     <button type="button" id="modal-save-btn">저장</button>
 </div>
 
-<div id="settings-popup-overlay" style="display:none; position: fixed; ..."></div>
-<div id="settings-popup-save" class="popup-wrap" style="display:none; ...">
+<div id="settings-popup-overlay" style="display:none; position: fixed;"></div>
+<div id="settings-popup-save" class="popup-wrap" style="display:none;">
     <div class="popup">
         <p>저장하시겠습니까?</p>
         <div class="popup-btns">
@@ -32,86 +90,221 @@
 </div>
 
 <script>
-        // 연도/분기 선택 박스 채우기
-        function populateModalSelects() {
-            const $yearSelect = $('#modal-year-select');
-            $yearSelect.empty();
-            const currentYear = new Date().getFullYear();
-            for (let i = currentYear + 2; i >= currentYear; i--) {
-            $yearSelect.append(`<option value="${i}">${i}</option>`);
-        }
-            $yearSelect.val(currentYear); // 현재 연도를 기본값으로 설정
-        }
+$(document).ready(function() {
+    const $yearSelect = $('#modal-year-select');
+    const $quarterSelect = $('#modal-quarter-select');
+    const $statusIdInput = $('#modal-status-id');
+    const $totalBudgetKgInput = $('#modal-total-budget');
+    const $individualLimitKgInput = $('#modal-individual-limit');
+    const $kimchiPriceInput = $('#modal-kimchi-price');
+    const $displayTotalAmount = $('#display-total-budget-amount');
+    // const $noDataMsg = $('#no-data-msg');
+    const $form = $('#settings-form');
+    const $saveBtn = $('#modal-save-btn');
 
-        // 연도/분기 변경 시, 서버에 해당 분기 데이터 요청하여 폼 채우기
-        function loadDataForPeriod() {
-            const year = $('#modal-year-select').val();
-            const quarter = $('#modal-quarter-select').val();
-            const selectedPeriod = `${year}/${quarter}`;
+    function validateSettingsForm() {
+        const isKimchiPriceValid = $kimchiPriceInput.val().trim() !== '';
+        const isTotalBudgetValid = $totalBudgetKgInput.val().trim() !== '';
+        const isIndividualLimitValid = $individualLimitKgInput.val().trim() !== '';
 
-            // 서버에 데이터가 있는지 AJAX로 확인
-            $.ajax({
-                type: 'GET',
-                url: `/admin/status/api/data?period=${selectedPeriod}`,
-                success: function(existingData) {
-                    if (existingData && existingData.status_id) { // 데이터가 있으면
-                        $('#no-data-msg').hide();
-                        $('#modal-status-id').val(existingData.status_id);
-                        $('#modal-total-budget').val(existingData.total_budget);
-                        $('#modal-individual-limit').val(existingData.individual_limit);
-                        $('#modal-completed-amount').val(existingData.completed_amount);
-                    } else { // 데이터가 없으면
-                        $('#no-data-msg').show();
-                        $('#settings-form')[0].reset();
-                        $('#modal-status-id').val('');
+        // 모든 필드에 값이 있을 때만 저장 버튼 활성화
+        $saveBtn.prop('disabled', !(isKimchiPriceValid && isTotalBudgetValid && isIndividualLimitValid));
+    }
+
+
+    $('#excel-select-btn').on('click', function() {
+        $('#excel-file-input').click();
+    });
+
+    $('#excel-file-input').on('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('excelFile', file);
+
+        $.ajax({
+            type: 'POST',
+            url: '/admin/status/check-suppliers-from-excel',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(companyNums) {
+                if (companyNums && companyNums.length > 0) {
+                    // 모든 체크박스 초기화
+                    $('input[name="eligibleSuppliers"]').prop('checked', false);
+
+                    // 엑셀에 있는 사업자번호와 일치하는 체크박스만 선택
+                    companyNums.forEach(function(num) {
+                        $(`input[name="eligibleSuppliers"][data-company-num="${num}"]:not(:disabled)`).prop('checked', true);
+                    });
+                } else {
+                    alert('엑셀 파일에서 유효한 사업자등록번호를 찾지 못했습니다.');
+                }
+                // 최종적으로 선택된 개수와 '전체 선택' 체크박스 상태 업데이트
+                updateSelectedCount();
+                const totalEnabled = $('input[name="eligibleSuppliers"]:not(:disabled)').length;
+                const checkedEnabled = $('input[name="eligibleSuppliers"]:not(:disabled):checked').length;
+                $('#selectAllSuppliers').prop('checked', totalEnabled > 0 && totalEnabled === checkedEnabled);
+            },
+            error: function() {
+                alert('엑셀 파일을 처리하는 중 오류가 발생했습니다.');
+            },
+            complete: function() {
+                $('#excel-file-input').val('');
+            }
+        });
+    });
+
+    $('#supplier-search-input').on('keyup', function() {
+        const searchText = $(this).val().toLowerCase();
+        $('#supplier-eligibility-table tbody tr').each(function() {
+            const companyName = $(this).find('td:nth-child(3)').text().toLowerCase();
+            if (companyName.includes(searchText)) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        });
+    });
+
+    function updateSelectedCount() {
+        const count = $('input[name="eligibleSuppliers"]:checked').length;
+        $('#selected-supplier-count').text(`선택된 공급업체: ${count}개`);
+    }
+
+    $('#selectAllSuppliers').on('click', function() {
+        // '등록' 상태인 업체의 체크박스만 선택/해제
+        $('input[name="eligibleSuppliers"]:not(:disabled)').prop('checked', this.checked);
+        updateSelectedCount();
+    });
+
+    $('input[name="eligibleSuppliers"]').on('click', function() {
+        const totalEnabled = $('input[name="eligibleSuppliers"]:not(:disabled)').length;
+        const checkedEnabled = $('input[name="eligibleSuppliers"]:not(:disabled):checked').length;
+        $('#selectAllSuppliers').prop('checked', totalEnabled === checkedEnabled);
+        updateSelectedCount();
+    });
+
+    function calculateAmount() {
+        const budgetKg = parseInt($totalBudgetKgInput.val(), 10) || 0;
+        const price = parseInt($kimchiPriceInput.val(), 10) || 0;
+        $displayTotalAmount.val((budgetKg * price).toLocaleString() + ' 원');
+    }
+
+    function populateModalSelects() {
+        $yearSelect.empty();
+        const currentYear = new Date().getFullYear();
+        for (let i = 0; i < 4; i++) { // 올해 + 향후 3년
+            const y = currentYear + i;
+            $yearSelect.append(`<option value="${y}">${y}</option>`);
+        }
+        $yearSelect.val(currentYear);
+    }
+
+    function loadDataForPeriod() {
+        const selectedPeriod = `${$yearSelect.val()}/${$quarterSelect.val()}`;
+
+        $.ajax({
+            type: 'GET',
+            url: `/admin/status/api/data?period=${selectedPeriod}`,
+            success: function(data) {
+                if (data && data.status_id) {
+                    // $noDataMsg.hide();
+                    $statusIdInput.val(data.status_id);
+                    $totalBudgetKgInput.val(data.total_budget);
+                    $individualLimitKgInput.val(data.individual_limit);
+                    // DTO에 추가된 kimchi_price를 가져와서 설정
+                    $kimchiPriceInput.val(data.kimchi_price);
+
+                    $('input[name="eligibleSuppliers"]').prop('checked', false); // 우선 모두 해제
+                    if (data && data.eligibleSuppliers) {
+                        data.eligibleSuppliers.forEach(function(id) {
+                            $(`input[name="eligibleSuppliers"][value="${id}"]`).prop('checked', true);
+                        });
                     }
+                    updateSelectedCount();
+                    const totalEnabled = $('input[name="eligibleSuppliers"]:not(:disabled)').length;
+                    const checkedEnabled = $('input[name="eligibleSuppliers"]:not(:disabled):checked').length;
+                    $('#selectAllSuppliers').prop('checked', totalEnabled > 0 && totalEnabled === checkedEnabled);
+                } else {
+                    // $noDataMsg.show();
+                    $form[0].reset();
+                    $statusIdInput.val('');
+                    // 데이터가 없을 때도 단가 기본값을 가져올 수 있다면 여기에 로직 추가
                 }
-            });
-        }
-
-        // '저장' 버튼 클릭 시
-        $('#modal-save-btn').on('click', function() {
-            $('#settings-popup-save, #settings-popup-overlay').show();
+            },
+            error: function() {
+                alert('데이터를 불러오는 중 오류가 발생했습니다.');
+                $form[0].reset();
+            },
+            complete: function() {
+                // 데이터 로드 완료 후 항상 금액 계산 실행
+                calculateAmount();
+                validateSettingsForm();
+            }
         });
+    }
 
-        $('#settings-popup-confirm').on('click', function() {
-            const statusId = $('#modal-status-id').val();
-            const isUpdate = !!statusId;
-            const url = isUpdate ? '/admin/status/update' : '/admin/status/create';
-            const data = {
-                status_id: isUpdate ? statusId : null,
-                app_period: `${$('#modal-year-select').val()}/${$('#modal-quarter-select').val()}`,
-                total_budget: $('#modal-total-budget').val(),
-                individual_limit: $('#modal-individual-limit').val()
-            };
+    // '저장' 버튼 클릭 시
+    $('#modal-save-btn').on('click', function() {
+        $('#settings-popup-save, #settings-popup-overlay').show();
+    });
 
-            $.ajax({
-                type: 'POST',
-                url: url,
-                contentType: 'application/json',
-                data: JSON.stringify(data),
-                success: function(response) {
-                    alert(response);
-                    $('#admin-content').load('/admin/option/1');
-                },
-                error: function(xhr) {
-                    alert('오류 발생: ' + xhr.responseText);
-                },
-                complete: function() {
-                    // 전용 팝업을 닫습니다.
-                    $('#settings-popup-save, #settings-popup-overlay').hide();
-                }
-            });
+    // 저장 확인 팝업의 '확인' 버튼 클릭 시
+    $('#settings-popup-confirm').on('click', function() {
+
+        const eligibleSuppliers = $('input[name="eligibleSuppliers"]:checked').map(function() {
+            return parseInt(this.value, 10);
+        }).get();
+
+        const statusId = $statusIdInput.val();
+        const isUpdate = !!statusId;
+        const url = isUpdate ? '/admin/status/update' : '/admin/status/create';
+
+        const data = {
+            status_id: isUpdate ? statusId : null,
+            app_period: `${$yearSelect.val()}/${$quarterSelect.val()}`,
+            total_budget: $totalBudgetKgInput.val(),
+            individual_limit: $individualLimitKgInput.val(),
+            kimchi_price: $kimchiPriceInput.val(),
+            eligibleSuppliers: eligibleSuppliers
+        };
+
+        $.ajax({
+            type: 'POST',
+            url: url,
+            contentType: 'application/json',
+            data: JSON.stringify(data),
+            success: function(response) {
+                alert(response);
+                $('#admin-content').load('/admin/option/1');
+            },
+            error: function(xhr) {
+                alert('오류 발생: ' + xhr.responseText);
+            },
+            complete: function() {
+                $('#settings-popup-save, #settings-popup-overlay').hide();
+            }
         });
+    });
 
-        $('#settings-popup-close, #settings-popup-overlay').on('click', function() {
-            $('#settings-popup-save, #settings-popup-overlay').hide();
-        });
+    // 팝업 닫기 버튼
+    $('#settings-popup-close, #settings-popup-overlay').on('click', function() {
+        $('#settings-popup-save, #settings-popup-overlay').hide();
+    });
 
-        // 연도/분기 선택 박스 변경 이벤트 연결
-        $('#modal-year-select, #modal-quarter-select').change(loadDataForPeriod);
+    $kimchiPriceInput.add($totalBudgetKgInput).add($individualLimitKgInput).on('keyup change input', function() {
+        validateSettingsForm();
+    });
 
-        // 초기 실행
-        populateModalSelects();
-        loadDataForPeriod(); // 페이지 로드 시 현재 연도/분기 데이터 로드
+    // 기간 선택 박스 변경 시 데이터 다시 로드
+    $yearSelect.add($quarterSelect).on('change', loadDataForPeriod);
+
+    // 예산(kg) 또는 단가 입력 시 실시간으로 원화 금액 계산
+    $totalBudgetKgInput.add($kimchiPriceInput).on('input', calculateAmount);
+
+    populateModalSelects();
+    loadDataForPeriod();
+});
 </script>

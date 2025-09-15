@@ -38,4 +38,42 @@
             status_id = #{status_id}
     </update>
 
+    <select id="selectKimchiPriceByPeriod" parameterType="String" resultType="String">
+        SELECT value_col FROM common_value
+        WHERE main_category = 'KIMCHI_PRICE' AND sub_category = #{appPeriod}
+    </select>
+
+    <update id="updateKimchiPrice">
+        UPDATE common_value
+        SET value_col = #{value_col}
+        WHERE main_category = 'KIMCHI_PRICE' AND sub_category = #{sub_category}
+    </update>
+
+    <select id="selectKimchiUseLimit" resultType="String">
+        SELECT value_col FROM common_value
+        WHERE main_category = 'KIMCHI_USE' LIMIT 1
+    </select>
+
+    <select id="findEligibleSuppliersByPeriod" parameterType="String" resultType="long">
+        SELECT member_num FROM voucher_eligibility WHERE app_period = #{appPeriod}
+    </select>
+
+    <delete id="deleteEligibilityByPeriod" parameterType="String">
+        DELETE FROM voucher_eligibility WHERE app_period = #{appPeriod}
+    </delete>
+
+    <insert id="insertEligibility" parameterType="map">
+        INSERT INTO voucher_eligibility (app_period, member_num) VALUES
+        <foreach collection="supplierIds" item="memberNum" separator=",">
+            (#{appPeriod}, #{memberNum})
+        </foreach>
+    </insert>
+
+    <select id="isSupplierEligible" parameterType="map" resultType="int">
+        SELECT COUNT(*)
+        FROM voucher_eligibility ve
+                 JOIN kc_member km ON ve.member_num = km.member_num
+        WHERE ve.app_period = #{appPeriod}
+          AND km.company_num = #{companyNum}
+    </select>
 </mapper>

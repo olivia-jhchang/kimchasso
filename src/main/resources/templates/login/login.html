@@ -77,24 +77,41 @@
                 data: {
                     company_name: $("#userName").val(),
                     company_num: $("#userNm").val(),
-                    phone_num: $("#userPn").val()
+                    manager_phone: $("#userPn").val()
                 },
                 success: function(res){
                     if(res.code == '200'){
-                        alert(res.message);
-                        location.href = '/';
+                        // [수정 시작] 로그인 성공 시 상태(status)를 확인하는 로직
+                        if (res.status === 'N' || res.status === 'X') {
+                            // '취소' 또는 '주의' 상태일 경우 팝업 표시
+                            const statusText = res.status === 'N' ? '취소' : '주의';
+                            $('#user-status-text').text(statusText);
+                            $('#popup-status-warning, #popup-overlay').show();
+
+                            // 팝업의 '확인' 버튼 클릭 -> 메인 페이지로 이동
+                            $('#status-warning-confirm-btn').off('click').on('click', function() {
+                                location.href = '/';
+                            });
+
+                            // 팝업의 '문의하기' 버튼 클릭 -> 1:1 문의 탭으로 이동
+                            $('#status-warning-inquiry-btn').off('click').on('click', function() {
+                                location.href = '/customer?tab=inquiry'; // 고객안내 페이지로 이동
+                            });
+                        } else {
+                            // 계정 상태가 정상이면 바로 메인 페이지로 이동
+                            alert(res.message);
+                            location.href = '/';
+                        }
                     } else {
+                        // 로그인 실패 팝업
                         $.get('/common/failedlogin', function(html){
                             $('body').append(html);
 
-                            $('#close-btn').on('click', function(){
-                                $('#failedlogin-bg').remove();
+                            $('#close-btn, #failedlogin-bg').on('click', function(e){
+                                if (e.target === this || e.target.id === 'close-btn') {
+                                    $('#failedlogin-bg').remove();
+                                }
                             });
-
-                            $('#failedlogin-bg').on('click', function(e){
-                                if(e.target === this) $(this).remove();
-                            });
-
                             $('#signup-btn').on('click', function(){
                                 $('#failedlogin-bg').remove();
                                 $('#content').load('/register');
@@ -103,20 +120,13 @@
                     }
                 },
                 error: function(){
+                    // 서버 에러 시 로그인 실패 팝업
                     $.get('/common/failedlogin', function(html){
                         $('body').append(html);
-
-                        $('#close-btn').on('click', function(){
-                            $('#failedlogin-bg').remove();
-                        });
-
-                        $('#failedlogin-bg').on('click', function(e){
-                            if(e.target === this) $(this).remove();
-                        });
-
-                        $('#signup-btn').on('click', function(){
-                            $('#failedlogin-bg').remove();
-                            $('#content').load('/register');
+                        $('#close-btn, #failedlogin-bg').on('click', function(e){
+                            if (e.target === this || e.target.id === 'close-btn') {
+                                $('#failedlogin-bg').remove();
+                            }
                         });
                     });
                 }

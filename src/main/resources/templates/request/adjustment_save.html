@@ -3,14 +3,17 @@
     <h2>정산 신청 외식업체 정보</h2>
     <form id="saveAdjustForm" enctype="multipart/form-data">
         <label>기간</label>
+        <input type="hidden" id="voucher_request_num" name="voucher_request_num">
         <input type="hidden" id="app_period_adjust" name="app_period">
         <input type="hidden" id="member_num_adjust" name="member_num"
                th:value="${session.loginUser != null ? session.loginUser.member_num : ''}">
 
         <select id="yearSelectAdjust" name="year"></select> 년
         <select id="quarterSelectAdjust" name="quarter">
-            <option value="1">상반기</option>
-            <option value="2">하반기</option>
+            <option value="1">1분기</option>
+            <option value="2">2분기</option>
+            <option value="3">3분기</option>
+            <option value="4">4분기</option>
         </select> <br>
 
         <p>업체명</p>
@@ -20,11 +23,6 @@
 
         <p>사업자등록번호</p>
         <input type="text" id="company_num_adjust" name="company_num" readonly placeholder="업체명을 선택하면 자동 입력됩니다."> <br>
-
-        <p>정산 희망 금액</p>
-        <input type="number" id="adjust_money" name="adjust_money" placeholder="숫자만 입력"> 원<br>
-        <small id="remaining-voucher-info" style="color: blue;"></small>
-
 
         <p>증명서류</p>
         <p>정산 신청 관련 증빙자료를 zip 파일로 등록해주세요. <br>
@@ -38,6 +36,17 @@
         <br>
 
         <input type="file" id="support_docs_adjust" name="support_docs" accept=".zip" value="+파일첨부"><br>
+
+        <p>김치 사용량</p>
+        <input type="text" id="kimchi_usage_kg"> kg<br>
+        <small th:if="${kimchiUseLimit != null}" style="color: #6c757d; display: block; margin-top: 5px;"
+               th:text="|연간 최대 사용 가능량: ${#numbers.formatInteger(kimchiUseLimit, 0, 'COMMA')}kg|"></small>
+
+        <p>바우처 금액</p>
+        <input type="text" id="display_adjust_money" readonly style="border:none; background: #f0f0f0; text-align:right; width: 150px;">
+        <input type="hidden" id="adjust_money" name="adjust_money">
+        <div id="calculation-formula" style="color: #6c757d; font-size: 0.8rem; margin-top: 5px;"></div>
+        <small id="limit-info-text" style="color: #6c757d;"></small>
 
         <br><h2>김치공급증명</h2>
         <p>증명서류</p><p>필수첨부 서류 및 김치 공급을 증명할 수 있는 자료를zip 파일로 등록해주세요.</p><br>
@@ -56,68 +65,83 @@
             opacity: 0.5;
             cursor: not-allowed;
         }
-    </style>
-    <script>
+    </style></div>
+<div th:fragment="saveFragment">
+    <script th:inline="javascript">
         $(function(){
-            let remainingAmount = 0; // 잔여 금액 저장 변수
+            let kimchiPrice = 0;              // 기간별 김치 단가
+            let individualLimitKg = 0;        // 분기별 개별 지원 상한액 (kg)
+            let remainingKgForVoucher = 0;    // 선택된 바우처의 실제 잔여량 (kg)
 
-            // 연도 선택 로직 시작
-            const yearSelect = document.getElementById("yearSelectAdjust");
+            let totalVoucherKg = 0;
+            let usedVoucherKg = 0;
+
+            const $yearSelect = $('#yearSelectAdjust');
+            const $quarterSelect = $('#quarterSelectAdjust');
+            const $restaurantSelect = $('#restaurant_select');
+            const $companyNumInput = $('#company_num_adjust');
+            const $voucherRequestNumInput = $('#voucher_request_num');
+            const $usageKgInput = $('#kimchi_usage_kg');
+            const $displayMoney = $('#display_adjust_money');
+            const $hiddenMoney = $('#adjust_money');
+            const $limitInfo = $('#limit-info-text');
+            const $submitButton = $('#btnSaveAdjust');
+            const $form = $('#saveAdjustForm');
+            const $returnButton = $('#return_page_adjust');
+
             const currentYear = new Date().getFullYear();
-
-            const quarterSelect = document.getElementById("quarterSelectAdjust");
-            const currentDate = new Date();
-            const currentMonth = currentDate.getMonth() + 1;
-
+            const currentMonth = new Date().getMonth() + 1;
             for (let i = 0; i < 4; i++) {
-                const year = currentYear + i;
-                const option = document.createElement("option");
-                option.value = year;
-                option.textContent = year;
-                yearSelect.appendChild(option);
+                $yearSelect.append(new Option(currentYear + i, currentYear + i));
+            }
+            $yearSelect.val(currentYear);
+            const currentQuarter = Math.ceil(currentMonth / 3);
+            $quarterSelect.val(currentQuarter);
+
+            function updateFormulaDisplay() {
+                const remainingAmount = (totalVoucherKg - usedVoucherKg) * kimchiPrice;
+                const formattedAmount = remainingAmount.toLocaleString();
+                $('#calculation-formula').text(`바우처 잔액 : ${formattedAmount}원`);
             }
 
-            // 현재 연도를 기본 선택 값으로 설정합니다.
-            yearSelect.value = currentYear;
+            function calculateAndDisplayAmount() {
+                const usageKg = parseInt($usageKgInput.val().replace(/,/g, ''), 10) || 0;
+                const calculatedAmount = usageKg * kimchiPrice;
+                $displayMoney.val(calculatedAmount.toLocaleString() + ' 원');
+                $hiddenMoney.val(usageKg);
+                validateForm();
+            }
 
-            const currentQuarter = (currentMonth <= 6) ? '1' : '2';
-            quarterSelect.value = currentQuarter;
+            function updatePageData() {
+                const period = `${$yearSelect.val()}/${$quarterSelect.val()}`;
 
-            function fetchRemainingAmount() {
-                const period = `${$('#yearSelectAdjust').val()}/${$('#quarterSelectAdjust').val()}`;
                 $.ajax({
                     url: `/request/status?period=${period}`,
-                    type: 'GET',
-                    success: function(data) {
-                        if (data) {
-                            const format = (num) => (num || 0).toLocaleString();
-                            const totalRemaining = (data.individual_limit || 0) - (data.completed_amount || 0);
-                            availableAmount = data.remaining_voucher_amount || 0;
-                            const pendingAmount = data.applied_voucher_amount || 0;
-
-                            const displayText = `* 잔여 바우처 금액: ${format(totalRemaining)}원 (사용가능: ${format(availableAmount)}원 / 보류: ${format(pendingAmount)}원)`;
-                            $('#remaining-voucher-info').text(displayText);
-                        } else {
-                            availableAmount = 0;
-                            $('#remaining-voucher-info').text('* 잔여 바우처 정보를 가져올 수 없습니다.');
-                        }
-                    },
-                    error: function() {
-                        availableAmount = 0;
-                        $('#remaining-voucher-info').text('* 잔여 바우처 정보를 가져오는데 실패했습니다.');
+                    type: 'GET'
+                }).done(function(data) {
+                    // 성공 시 변수 업데이트
+                    if (data && !data.eligible) {
+                        $form.find('input, textarea, button').not($returnButton).prop('disabled', true);
+                        $submitButton.hide();
+                        $('#popup-ineligible-request, #popup-overlay').show();
+                    } else {
+                        $form.find('input, textarea, button').prop('disabled', false);
+                        $submitButton.show();
                     }
+                    kimchiPrice = (data && data.kimchi_price) ? data.kimchi_price : 0;
+                    individualLimitKg = (data && data.individual_limit) ? data.individual_limit : 0;
+
+                    fetchApprovedRestaurants(period);
+
+                }).fail(function() {
+                    kimchiPrice = 0;
+                    individualLimitKg = 0;
+                    $limitInfo.text('※ 기간별 신청 정보 조회 중 오류가 발생했습니다.');
+                    fetchApprovedRestaurants(period); // 실패해도 업체 목록은 시도
                 });
             }
 
-            const $restaurantSelect = $('#restaurant_select');
-            const $companyNumInput = $('#company_num_adjust');
-
-            // 승인된 외식업체 목록을 불러오는 함수
-            function fetchApprovedRestaurants() {
-                const year = $('#yearSelectAdjust').val();
-                const quarter = $('#quarterSelectAdjust').val();
-                const period = `${year}/${quarter}`;
-
+            function fetchApprovedRestaurants(period) {
                 $.ajax({
                     url: `/request/approved-restaurants?period=${period}`,
                     type: 'GET',
@@ -127,69 +151,88 @@
                             $restaurantSelect.append('<option value="">-- 외식업체를 선택하세요 --</option>');
                             data.forEach(function(restaurant) {
                                 const option = new Option(restaurant.restauran_name, restaurant.restauran_name);
-                                $(option).data('company-num', restaurant.restauran_num);
+                                $(option).data({
+                                    'company-num': restaurant.restauran_num,
+                                    'request-num': restaurant.request_num,
+                                    'supply-money': restaurant.supply_money
+                                });
                                 $restaurantSelect.append(option);
                             });
                         } else {
                             $restaurantSelect.append('<option value="">신청 가능한 외식업체가 없습니다.</option>');
                         }
-                        $companyNumInput.val('');
-                        validateForm();
                     },
                     error: function() {
-                        $restaurantSelect.empty().append('<option value="">목록을 불러오는데 실패했습니다.</option>');
+                        $restaurantSelect.empty().append('<option value="">목록 조회 중 오류가 발생했습니다.</option>');
+                    },
+                    complete: function() {
                         $companyNumInput.val('');
+                        $voucherRequestNumInput.val('');
                         validateForm();
                     }
                 });
             }
 
-            // 폼 유효성 검사 로직 시작
-            const $requiredFields = $('#restaurant_select, #adjust_money, #support_docs_adjust, #supply_docs_adjust');
-            const $submitButton = $('#btnSaveAdjust');
-
             function validateForm() {
                 let allFilled = true;
-                $requiredFields.each(function() {
-                    // select는 val(), file은 val()로 값이 있는지 확인
-                    if (!$(this).val() || $(this).val().trim() === '') {
-                        allFilled = false;
-                        return false;
-                    }
+                const requiredFields = [$restaurantSelect, $usageKgInput, $('#support_docs_adjust'), $('#supply_docs_adjust')];
+                requiredFields.forEach(function($field) {
+                    if (!$field.val() || $field.val().trim() === '') allFilled = false;
                 });
                 $submitButton.prop('disabled', !allFilled);
             }
 
-            // 이벤트 핸들러
-            $('#yearSelectAdjust, #quarterSelectAdjust').on('change', function() {
-                fetchRemainingAmount();
-                fetchApprovedRestaurants();
-            });
+            $yearSelect.add($quarterSelect).on('change', updatePageData);
 
             $restaurantSelect.on('change', function() {
                 const selectedOption = $(this).find('option:selected');
+                const voucherRequestNum = selectedOption.data('request-num');
+
                 $companyNumInput.val(selectedOption.data('company-num') || '');
+                $voucherRequestNumInput.val(voucherRequestNum || '');
+
+                if (voucherRequestNum) {
+                    $.get(`/request/voucher-usage/${voucherRequestNum}`, function(usageData) {
+                        totalVoucherKg = usageData.supply_limit || 0;
+                        usedVoucherKg = usageData.used_kg || 0;
+                        remainingKgForVoucher = totalVoucherKg - usedVoucherKg;
+
+                        $('#limit-info-text').text(`※ 이 바우처의 잔여 사용량: ${remainingKgForVoucher.toLocaleString()}kg`);
+
+                        updateFormulaDisplay();
+                    });
+                } else {
+                    totalVoucherKg = 0;
+                    usedVoucherKg = 0;
+                    $('#calculation-formula').text('');
+                }
                 validateForm();
             });
 
-            $('#adjust_money').on('input', function() {
-                let requestedAmount = parseInt($(this).val(), 10) || 0;
-                if (requestedAmount > availableAmount) {
-                    alert(`사용 가능 금액(${availableAmount.toLocaleString()}원)을 초과할 수 없습니다.`);
-                    $(this).val(availableAmount);
+            $usageKgInput.on('input', function() {
+                let value = $(this).val().replace(/[^0-9]/g, '');
+                let usageKg = parseInt(value, 10) || 0;
+
+                // 실제 한도는 (바우처 잔여량)과 (분기별 상한액) 중 더 작은 값
+                const actualLimit = Math.min(remainingKgForVoucher, individualLimitKg);
+
+                // 입력값이 한도를 초과하면, alert 대신 입력값을 최대 한도 값으로 변경
+                if (usageKg > actualLimit) {
+                    usageKg = actualLimit;
+                    value = usageKg.toString();
                 }
+
+                $(this).val(usageKg > 0 ? usageKg.toLocaleString() : value);
+                calculateAndDisplayAmount();
             });
 
-            // 파일 필드 변경 시 유효성 검사
             $('#support_docs_adjust, #supply_docs_adjust').on('change', validateForm);
 
             $submitButton.parent().on('click', '#btnSaveAdjust:disabled', function() {
                 alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
-            });-
+            });
 
-            // 초기 실행
-            fetchRemainingAmount();
-            fetchApprovedRestaurants();
+            updatePageData();
         });
     </script>
 </div>
