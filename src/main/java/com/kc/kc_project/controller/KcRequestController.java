@@ -141,12 +141,8 @@ public class KcRequestController {
 
         if (kcInfoDTO == null || loginUser == null ||
                 (!"ADMIN".equals(userRole) && !loginUser.getMember_num().equals(kcInfoDTO.getMember_num()))) {
-
             log.warn("권한 없는 사용자가 바우처 상세 페이지 접근 시도. 사용자: {}, 요청번호: {}", loginUser != null ? loginUser.getMember_num() : "비로그인", requestNum);
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN); // 403 상태 코드
-            response.setContentType("text/plain;charset=UTF-8");
-            response.getWriter().write("권한이 없는 접근입니다.");
-            return null;
+            return "redirect:/";
         }
 
         String kimchiUseLimit = kcRequestService.getKimchiUseLimit();
@@ -282,13 +278,10 @@ public class KcRequestController {
 
         if (kcInfoDTO == null || loginUser == null ||
                 (!"ADMIN".equals(userRole) && !loginUser.getMember_num().equals(kcInfoDTO.getMember_num()))) {
-
             log.warn("권한 없는 사용자가 정산 상세 페이지 접근 시도. 사용자: {}, 요청번호: {}", loginUser != null ? loginUser.getMember_num() : "비로그인", requestNum);
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN); // 403 상태 코드
-            response.setContentType("text/plain;charset=UTF-8");
-            response.getWriter().write("권한이 없는 접근입니다.");
-            return null;
+            return "redirect:/";
         }
+
         String kimchiUseLimit = kcRequestService.getKimchiUseLimit();
 
         VoucherStatusDTO statusDTO = voucherStatusService.findStatusByPeriod(kcInfoDTO.getRaw_app_period());

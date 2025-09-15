@@ -50,6 +50,8 @@
 <script th:inline="javascript">
     $(document).ready(function() {
         const $content = $('#content');
+        const $listContent = $('#request-list-content');
+        const $searchFilterArea = $('#search-filter-area');
         const $requestForm = $('form');
         const $searchForm = $('#searchForm');
         const $searchYear = $('#search-year-select');
@@ -64,7 +66,7 @@
             const listUrl = (mode === "voucher")
                 ? `/request/list?page=${page}&size=10&${searchParams}`
                 : `/request/list_adjust?page=${page}&size=10&${searchParams}`;
-            $('#request-list-content').load(listUrl);
+            $listContent.load(listUrl);
         }
 
         // URL을 분석하여 페이지의 초기 상태(탭, 콘텐츠)를 설정하는 함수
@@ -80,6 +82,7 @@
             currentMode = $(this).val();
             updatePeriodOptions();
             $searchForm[0].reset();
+            $searchFilterArea.show();
             loadRequestList(currentMode, 1);
         });
 
@@ -95,10 +98,11 @@
             if (!checkUserStatusAndShowPopup()) {
                 return; // 상태가 비정상이면 기능 중단
             }
+            $searchFilterArea.hide();
             const requestNum = $(this).data('request-num');
             const saveUrl = (currentMode === "voucher") ? "/request/save" : "/request/save_adjust";
             history.pushState({ path: saveUrl }, '', saveUrl);
-            $content.load(saveUrl);
+            $listContent.load(saveUrl);
         });
 
         // 상세 페이지 이동
@@ -107,16 +111,16 @@
             if (!checkUserStatusAndShowPopup()) {
                 return; // 상태가 비정상이면 기능 중단
             }
+            $searchFilterArea.hide();
 
             const requestNum = $(this).data('request-num');
             const detailUrl = (currentMode === "voucher")
                 ? `/request/detail/${requestNum}`
                 : `/request/detail_adjust/${requestNum}`;
-            history.pushState({ path: detailUrl }, '', detailUrl);
-
-            $content.load(detailUrl, function(response, status, xhr) {
+            $listContent.load(detailUrl, function(response, status, xhr) {
                 if (status === "error") {
-                    history.back(); // 오류 발생 시 이전 페이지로 이동
+                    alert(xhr.responseText || "페이지를 불러오는 중 오류가 발생했습니다.");
+                    loadRequestList(currentMode, 1);
                 }
             });
         });

@@ -21,12 +21,12 @@
         <p>증명서류</p> <p>필수첨부 서류 및 국산 김치 사용을 증명할 수 있는 자료를zip 파일로 등록해주세요. <br> *주의: 필수첨부 누락 시 반려됩니다.</p>
         <br><p>필수청부 서류 안내 <br> 1. 바우처신청서류: 자료실에서 양식을 다운받아 작성해주세요. <br>2. 사업자 등록증 <br>3. 거래명세서 <br>4. 서류명1</p>
         <br><input type="file" id="support_docs" name="support_docs" accept=".zip" value="+파일첨부"><br>
-        <button data-popup="return" type="button" id="return_page">목록</button>
+        <button data-popup="return" type="button" id="return_page" data-return-tab="voucher">목록</button>
         <!--        <button hidden="hidden" id="request_cancel">신청취소</button>-->
         <input data-popup="voucher" type="button" id="btnSave" value="바우처신청">
 
     </form>
-    <script>
+    <script th:inline="javascript">
         $(function() {
             let individualLimitKg = 0; // 기간별 개별 지원 상한액(kg)
             const $yearSelect = $('#yearSelect');
@@ -35,6 +35,9 @@
             const $limitInfo = $('#limit-info-text');
             const $form = $('#saveRequestForm');
             const $returnButton = $('#return_page');
+
+            const $requiredFields = $('#company_name, #company_num, #support_docs, #supply_money');
+            const $submitButton = $('#btnSave');
 
             function fetchPeriodInfo() {
                 const year = $yearSelect.val();
@@ -54,6 +57,7 @@
                         } else {
                             $form.find('input, textarea, button').prop('disabled', false);
                             $submitButton.show();
+                            validateForm();
                         }
                         individualLimitKg = data ? (data.individual_limit || 0) : 0;
                         $limitInfo.text(`※ ${$quarterSelect.find('option:selected').text()} 최대 신청 가능량: ${individualLimitKg.toLocaleString()}kg`);
@@ -92,36 +96,26 @@
                 validateForm();
             });
 
-            const $requiredFields = $(
-                '#company_name, ' +
-                '#company_num, ' +
-                '#support_docs, ' +
-                '#supply_money, ' +
-                '#supply_docs'
-            );
-            const $submitButton = $('#btnSave');
-
             function validateForm() {
                 let allFilled = true;
                 $requiredFields.each(function() {
-                    if (!$(this).val() || $(this).val().trim() === '') {
-                        allFilled = false;
-                        return false;
+                    const element = this;
+                    if (element.type === 'file') {
+                        if (element.files.length === 0) {
+                            allFilled = false;
+                            return false; // loop exit
+                        }
+                    } else {
+                        if (!$(element).val() || $(element).val().trim() === '') {
+                            allFilled = false;
+                            return false; // loop exit
+                        }
                     }
                 });
-
                 $submitButton.prop('disabled', !allFilled);
             }
 
-            $requiredFields.on('keyup change paste input', function() {
-                validateForm();
-            });
-
-            $submitButton.parent().on('click', '#btnSaveAdjust:disabled', function() {
-                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
-            });
-
-            validateForm();
+            $requiredFields.on('keyup change paste input', validateForm);
 
             $('#company_num').on('input', function() {
                 let value = $(this).val().replace(/[^0-9]/g, '');
@@ -141,6 +135,7 @@
 
                 $(this).val(formattedValue);
             });
+
             fetchPeriodInfo();
         });
     </script>

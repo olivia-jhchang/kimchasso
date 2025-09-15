@@ -57,7 +57,7 @@
             <p>2. 그 외 증명 서류</p>
         </div>
         <input type="file" id="supply_docs_adjust" name="supply_docs" accept=".zip" value="+파일첨부"><br>
-        <button data-popup="return" id="return_page_adjust">목록</button>
+        <button data-popup="return" id="return_page_adjust" data-return-tab="adjust">목록</button>
         <input data-popup="adjust" type="button" id="btnSaveAdjust" value="정산신청">
     </form>
     <style>
@@ -227,10 +227,6 @@
             });
 
             $('#support_docs_adjust, #supply_docs_adjust').on('change', validateForm);
-
-            $submitButton.parent().on('click', '#btnSaveAdjust:disabled', function() {
-                alert('모든 필수 항목을 입력(또는 첨부)해주세요.');
-            });
 
             updatePageData();
         });

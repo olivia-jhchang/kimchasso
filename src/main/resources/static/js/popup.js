@@ -29,15 +29,6 @@ $(document).on("click", ".admin-popup-close, #admin-popup-overlay", function () 
     $(".popup-wrap, #admin-popup-overlay").hide();
 });
 
-// // 현재 화면이 바우처인지 정산인지 판단해서 리스트로 이동
-// function goListByContext() {
-//     if ($("#saveAdjustForm").length || (location.hash || "").startsWith("#adjust")) {
-//         location.hash = "adjust-list";
-//     } else {
-//         location.hash = "voucher-list";
-//     }
-// }
-
 // 팝업 확인 버튼
 $(document).on("click", ".popup-confirm", function () {
     const action = $(this).data("action");
@@ -85,11 +76,9 @@ $(document).on("click", ".popup-confirm", function () {
     }
 
     if (action === "return") {
-        // 해시 라우팅으로만 이동
-        $('#content').load('/request/main');
-        // $(window).trigger("hashchange");
-        $(".popup-wrap").hide();
-        $("#popup-overlay").hide();
+        $('#content').find('input[name="option_request"]:checked').trigger('change');
+
+        $(".popup-wrap, #popup-overlay").hide();
         return;
     }
 
