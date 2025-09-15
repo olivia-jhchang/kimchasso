@@ -1,0 +1,104 @@
+
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="format-detection" content="telephone=no"/>
+<title></title>
+
+<link type="text/css" rel="stylesheet" href="../static/js/jquery-ui/jquery-ui.css" />
+<link type="text/css" rel="stylesheet" href="../static/css/style.css" />
+<script src="../static/js/jquery-3.7.1.min.js"></script>
+<script src="../static/js/jquery-ui/jquery-ui.min.js"></script>
+<script src="../static/js/ui.js"></script>
+
+</head>
+<body>
+  <div class="wrap">
+     <script> $(document).ready(function() { $.get('header.html', function(data) { $('.wrap').prepend(data);gnbMenu();}); }); </script>
+
+      <main class="container">
+        <section class="page-header bg-customer">
+          <div class="inner-wrap">
+            <div class="text">
+                <h2 class="title-page">고객안내</h2>
+                <nav class="breadcrumb">
+                    <ol>
+                        <li><a href="/"></a></li>
+                        <li><a href="#">1뎁스</a></li>
+                        <li><a href="#">2뎁스</a></li>
+                        <li aria-current="page">현재페이지</li>
+                    </ol>
+                </nav>
+              </div>
+            <div class="tab-type1">
+                <ul>
+                    <li class="on"><a href="javascript:void(0);">공지사항</a></li>
+                    <li><a href="javascript:void(0);">자주묻는질문</a></li>
+                    <li><a href="javascript:void(0);">자료실</a></li>
+                    <li><a href="javascript:void(0);">1:1문의</a></li>
+                </ul>
+            </div>
+          </div>          
+        </section>
+        <section class="contents">
+            
+
+            <div class="board-detail">
+              <div class="board-header">
+                <h3 class="tit">2026년1분기 김치 바우처 모집 안내</h3>
+                <div class="board-info">
+                  <span class="info"><em>작성자</em><spa class="txt">관리자</spa></span>
+                  <span class="info"><em>등록일</em><spa class="txt">2025-02-24</spa></span>
+                  <span class="info"><em>조회수</em><spa class="txt">962</spa></span>
+                </div>
+              </div>
+              <div class="board-content-wrap">
+                <div class="board-content">
+                    안녕하세요.
+                    김치바우처 제품 문의 방법을 안내드립니다.
+                </div>
+                <div class="file-wrap">
+                    <ul class="file-list">
+                      <li>
+                          <i class="ico-clip"></i>
+                          <p><a href="javascript:void(0);">첨부파일12345454.pdf</a></p>
+                      </li>
+                      <li>
+                        <i class="ico-clip"></i>
+                          <p><a href="javascript:void(0);">첨부파일12345454.pdf</a></p>
+                      </li>
+                    </ul>
+                  </div>
+              </div>
+            </div>
+
+            <div class="prev-next">
+              <dl class="prev">
+                <dt>이전글</dt>
+                <dd><a href="javascript:void(0);">농식품 바우처가 무엇인가요?</a></dd>
+              </dl>
+              <dl class="next">
+                <dt>다음글</dt>
+                <dd><a href="javascript:void(0);">다음글이 없습니다.</a></dd>
+              </dl>
+            </div>
+            
+            <div class="btn-bottom-wrap">
+              <div class="left">
+                <button class="btn-lg st-gray-line">수정</button>
+                <button class="btn-lg st-black">삭제</button>
+              </div>
+              <div class="right">
+                <button class="btn-lg st-primary">목록</button>
+              </div>
+            </div>
+        </section>
+       </main>
+
+       <script> $(document).ready(function() { $.get('footer.html', function(data) { $('.wrap').append(data);}); }); </script>
+    </div>
+
+</body>
+</html>

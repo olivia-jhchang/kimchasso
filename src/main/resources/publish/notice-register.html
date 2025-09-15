@@ -1,0 +1,107 @@
+
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="format-detection" content="telephone=no"/>
+<title></title>
+
+<link type="text/css" rel="stylesheet" href="../static/js/jquery-ui/jquery-ui.css" />
+<link type="text/css" rel="stylesheet" href="../static/css/style.css" />
+<script src="../static/js/jquery-3.7.1.min.js"></script>
+<script src="../static/js/jquery-ui/jquery-ui.min.js"></script>
+<script src="../static/js/ui.js"></script>
+
+</head>
+<body>
+  <div class="wrap">
+     <script> $(document).ready(function() { $.get('header.html', function(data) { $('.wrap').prepend(data);gnbMenu();}); }); </script>
+
+      <main class="container">
+        <section class="page-header bg-customer">
+          <div class="inner-wrap">
+            <div class="text">
+                <h2 class="title-page">고객안내</h2>
+                <nav class="breadcrumb">
+                    <ol>
+                        <li><a href="/"></a></li>
+                        <li><a href="#">1뎁스</a></li>
+                        <li><a href="#">2뎁스</a></li>
+                        <li aria-current="page">현재페이지</li>
+                    </ol>
+                </nav>
+              </div>
+            <div class="tab-type1">
+                <ul>
+                    <li class="on"><a href="javascript:void(0);">공지사항</a></li>
+                    <li><a href="javascript:void(0);">자주묻는질문</a></li>
+                    <li><a href="javascript:void(0);">자료실</a></li>
+                    <li><a href="javascript:void(0);">1:1문의</a></li>
+                </ul>
+            </div>
+          </div>          
+        </section>
+        <section class="contents">
+            
+          <div class="data-type2">
+            <table>
+              <colgroup class="mo-hide">
+                <col style="width:180px">
+                <col style="width:auto">
+              </colgroup>
+              <tbody>
+                <tr>
+                  <th>제목</th>
+                  <td>
+                    <input type="text" class="w-full" placeholder="제목을 입력해주세요.">
+                  </td>
+                </tr>
+                <tr>
+                  <th>내용</th>
+                  <td>
+                    <textarea placeholder="내용을 입력해주세요." style="height: 240px;;" ></textarea>
+                  </td>
+                </tr>
+                <tr>
+                  <th>파일첨부<span class="c-red">(선택)</span></th>
+                  <td>
+                      <div class="file-wrap">
+                        <div class="inp-file">
+                          <div class="file">
+                            <input type="file" onchange="addFile(this)">
+                            <button class="btn">파일첨부</button>
+                          </div>
+                        </div>
+                        <ul class="file-list">
+                          <li>
+                              <i class="ico-clip"></i>
+                              <p><a href="javascript:void(0);">첨부파일12345454.pdf</a></p>
+                              <button class="del" onclick="fileDel(this)"></button>
+                          </li>
+                          <li>
+                            <i class="ico-clip"></i>
+                              <p><a href="javascript:void(0);">첨부파일12345454.pdf</a></p>
+                              <button class="del" onclick="fileDel(this)"></button>
+                          </li>
+                        </ul>
+                      </div>
+                  </td>
+                </tr>
+                
+              </tbody>
+            </table>
+          </div>
+            
+            <div class="btn-bottom-wrap center">
+              <button class="btn-lg st-gray">취소</button>
+              <button class="btn-lg st-primary">등록</button>
+            </div>
+        </section>
+       </main>
+
+       <script> $(document).ready(function() { $.get('footer.html', function(data) { $('.wrap').append(data);}); }); </script>
+    </div>
+
+</body>
+</html>
