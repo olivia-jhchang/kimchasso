@@ -1,111 +1,137 @@
-<h3>자주묻는질문 작성</h3>
-<form id="writeFaqForm" enctype="multipart/form-data">
-    <p>제목: <input type="text" name="board_title" style="width:100%;" maxlength="50" required></p>
-    <p>내용:</p>
-    <textarea name="board_content" style="width: 100%; min-height: 200px;" maxlength="3000"></textarea>
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<section class="contents">
+    <form id="writeFaqForm" enctype="multipart/form-data">
+        <div class="data-type2">
+            <table>
+                <colgroup>
+                    <col style="width:200px">
+                    <col style="width:auto">
+                </colgroup>
+                <tbody>
+                <tr>
+                    <th>질문</th>
+                    <td>
+                        <input type="text" name="board_title" class="w-full" placeholder="질문을 입력해주세요." maxlength="50" required>
+                    </td>
+                </tr>
+                <tr>
+                    <th>답변</th>
+                    <td>
+                        <textarea name="board_content" placeholder="답변을 입력해주세요." style="height: 240px;" maxlength="3000"></textarea>
+                    </td>
+                </tr>
+                <tr>
+                    <th>파일첨부<span class="c-red">(선택)</span></th>
+                    <td>
+                        <div class="file-wrap">
+                            <div class="inp-file">
+                                <div class="file">
+                                    <input type="file" name="files" id="real-file-input" multiple style="display: none;">
+                                    <button type="button" class="btn" id="file-select-btn">파일첨부</button>
+                                </div>
+                            </div>
+                            <ul class="file-list" id="file-preview-list">
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="btn-bottom-wrap center">
+            <button type="button" class="btn-lg st-gray" id="cancelBtn">취소</button>
+            <button type="submit" class="btn-lg st-primary">등록</button>
+        </div>
+    </form>
 
-    <div class="attachments">
-        <h4>첨부파일</h4>
-        <button type="button" id="file-select-btn">파일 선택</button>
-        <input type="file" name="files" id="real-file-input" multiple style="display: none;">
-        <div id="file-preview-list" style="margin-top: 10px;"></div>
-    </div>
-
-    <div style="margin-top: 20px; text-align: center;">
-        <button type="button" id="cancelBtn">취소</button>
-        <button type="submit">등록</button>
-    </div>
-</form>
-
-<script>
-    (function($) {
-        let selectedFiles = [];
-        $('#file-select-btn').on('click', function() {
-            $('#real-file-input').click();
-        });
-
-        $('#real-file-input').on('change', function(e) {
-            const newFiles = Array.from(e.target.files); // 새로 선택된 파일들
-
-            newFiles.forEach(file => {
-                if (!selectedFiles.some(f => f.name === file.name && f.size === file.size)) {
-                    selectedFiles.push(file);
-                }
+    <script>
+        (function($) {
+            let selectedFiles = [];
+            $('#file-select-btn').on('click', function() {
+                $('#real-file-input').click();
             });
 
-            renderFileList();
+            $('#real-file-input').on('change', function(e) {
+                const newFiles = Array.from(e.target.files); // 새로 선택된 파일들
 
-            $(this).val('');
-        });
-
-        function renderFileList() {
-            const $fileList = $('#file-preview-list');
-            $fileList.empty(); // 기존 목록 초기화
-
-            selectedFiles.forEach((file, index) => {
-                const fileHtml = `
-                <div class="file-item">
-                    <span>${file.name}</span>
-                    <button type="button" class="delete-file-btn" data-index="${index}">X</button>
-                </div>
-            `;
-                $fileList.append(fileHtml);
-            });
-        }
-
-        // 동적으로 생성된 '삭제' 버튼에 대한 이벤트 핸들러 (이벤트 위임)
-        $('#file-preview-list').on('click', '.delete-file-btn', function() {
-            const indexToRemove = $(this).data('index');
-            selectedFiles.splice(indexToRemove, 1); // 배열에서 해당 파일 제거
-            renderFileList(); // 파일 목록을 다시 그림
-    });
-
-        $('#cancelBtn').on('click', function(e) {
-            e.stopPropagation();
-            $("#cs-popup-return, #popup-overlay").show();
-        });
-
-        $('#writeFaqForm').on('submit', function(e) {
-            e.preventDefault();
-            $("#cs-popup-save, #popup-overlay").show();
-        });
-
-        $(document).off('click.writeNotice');
-        $(document).off('click.writeNoticeClose');
-
-        const boardType = 'faq';
-
-        $(document).off('click.writeFaq').on('click.writeFaq', '.cs-popup-confirm', function(e) {
-            e.stopPropagation();
-            const action = $(this).data('action');
-
-            if (action === 'return') {
-                $('#customer-content').load('/customer/' + boardType);
-            } else if (action === 'save') {
-                const formData = new FormData($('#writeFaqForm')[0]);
-                formData.delete('files');
-                selectedFiles.forEach(file => {
-                    formData.append('files', file);
+                newFiles.forEach(file => {
+                    if (!selectedFiles.some(f => f.name === file.name && f.size === file.size)) {
+                        selectedFiles.push(file);
+                    }
                 });
+                renderFileList();
+                $(this).val('');
+            });
 
-                $.ajax({
-                    type: 'POST',
-                    url: '/customer/' + boardType + '/save', // boardType 변수로 URL 동적 생성
-                    data: formData,
-                    processData: false, contentType: false,
-                    success: function(response) {
-                        alert(response);
-                        $('#customer-content').load('/customer/' + boardType);
-                    },
-                    error: function(xhr) { alert('등록 실패: ' + xhr.responseText); }
+            function renderFileList() {
+                const $fileList = $('#file-preview-list');
+                $fileList.empty(); // 기존 목록 초기화
+                selectedFiles.forEach((file, index) => {
+                    // publish 버전에 맞는 li 구조로 변경
+                    const fileHtml = `
+                    <li>
+                        <i class="ico-clip"></i>
+                        <p><span>${file.name}</span></p>
+                        <button type="button" class="del delete-file-btn" data-index="${index}"></button>
+                    </li>`;
+                    $fileList.append(fileHtml);
                 });
             }
-            $(".popup-wrap, #popup-overlay").hide();
-        });
 
-        $(document).off('click.writeFaqClose').on('click.writeFaqClose', '.cs-popup-close', function(e) {
-            e.stopPropagation();
-            $(".popup-wrap, #popup-overlay").hide();
-        });
-    })(jQuery);
-</script>
+            // 파일 목록에서 '삭제' 버튼 클릭 시 (이벤트 위임 방식 사용)
+            $('#file-preview-list').on('click', '.delete-file-btn', function() {
+                const indexToRemove = $(this).data('index');
+                selectedFiles.splice(indexToRemove, 1);
+                renderFileList();
+            });
+
+            $('#cancelBtn').on('click', function(e) {
+                e.stopPropagation();
+                $("#cs-popup-return, #popup-overlay").show();
+            });
+
+            $('#writeFaqForm').on('submit', function(e) {
+                e.preventDefault();
+                $("#cs-popup-save, #popup-overlay").show();
+            });
+
+            const boardType = 'faq';
+
+            $(document).off('click.writeFaq').on('click.writeFaq', '.cs-popup-confirm', function(e) {
+                e.stopPropagation();
+                const action = $(this).data('action');
+
+                if (action === 'return') {
+                    isFormDirty = false;
+                    $('#customer-content').load('/customer/' + boardType);
+                } else if (action === 'save') {
+                    const formData = new FormData($('#writeFaqForm')[0]);
+                    formData.delete('files');
+                    selectedFiles.forEach(file => {
+                        formData.append('files', file);
+                    });
+
+                    $.ajax({
+                        type: 'POST',
+                        url: '/customer/' + boardType + '/save',
+                        data: formData,
+                        processData: false, contentType: false,
+                        success: function(response) {
+                            isFormDirty = false;
+                            $('#customer-content').load('/customer/' + boardType);
+                        },
+                        error: function(xhr) { alert('등록 실패: ' + xhr.responseText); }
+                    });
+                }
+                $(".popup-wrap, #popup-overlay").hide();
+            });
+
+            $(document).off('click.writeFaqClose').on('click.writeFaqClose', '.cs-popup-close', function(e) {
+                e.stopPropagation();
+                $(".popup-wrap, #popup-overlay").hide();
+            });
+        })(jQuery);
+    </script>
+</section>
+</html>

@@ -1,79 +1,130 @@
-<h3>1:1 문의</h3>
-<p>문의 내용과 첨부파일을 남겨주시면 담당자가 확인 후 신속하게 답변해 드리겠습니다.</p>
-<div class="inquiry-container" th:fragment="content">
-<form id="inquiryForm" enctype="multipart/form-data">
-    <fieldset style="border:1px solid #ddd; padding:15px;">
-        <p>작성자: <input type="text" name="author" required></p>
-        <p>
-            이메일: <input type="email" name="fromEmail" maxlength="255" placeholder="답변 받을 이메일 주소" style="width: 300px;" required>
-            <br><span id="inquiry-email-error" style="color: red; font-size: small; display: none;">올바른 이메일 형식이 아닙니다.</span>
-        </p>
-        <p>제목: <input type="text" name="title" style="width: 100%;" maxlength="50" required></p>
-        <p>내용:</p>
-        <textarea name="content" style="width: 100%; min-height: 200px;" required></textarea>
-        maxlength="3000"
-        <div class="attachments" style="margin-top: 15px;">
-            <h4>첨부파일</h4>
-            <input type="file" name="files" multiple>
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<section class="contents">
+    <form id="inquiryForm" enctype="multipart/form-data">
+        <div class="data-type2">
+            <table>
+                <colgroup>
+                    <col style="width:200px">
+                    <col style="width:auto">
+                </colgroup>
+                <tbody>
+                <tr>
+                    <th>작성자</th>
+                    <td>
+                        <input type="text" name="author" class="w-full" placeholder="작성자를 입력해주세요." required>
+                    </td>
+                </tr>
+                <tr>
+                    <th>이메일</th>
+                    <td>
+                        <input type="email" name="fromEmail" class="w-full" placeholder="답변 받을 이메일 주소를 입력해주세요." maxlength="255" required>
+                        <span id="inquiry-email-error" class="c-red" style="font-size: small; display: none; margin-top: 5px;">올바른 이메일 형식이 아닙니다.</span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>제목</th>
+                    <td>
+                        <input type="text" name="title" class="w-full" placeholder="제목을 입력해주세요." maxlength="50" required>
+                    </td>
+                </tr>
+                <tr>
+                    <th>내용</th>
+                    <td>
+                        <textarea name="content" placeholder="내용을 입력해주세요." style="height: 240px;" maxlength="3000" required></textarea>
+                    </td>
+                </tr>
+                <tr>
+                    <th>파일첨부<span class="c-red">(선택)</span></th>
+                    <td>
+                        <div class="file-wrap">
+                            <div class="inp-file">
+                                <div class="file">
+                                    <input type="file" name="files" onchange="addFile(this)" multiple>
+                                    <button type="button" class="btn">파일첨부</button>
+                                </div>
+                            </div>
+                            <ul class="file-list">
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
         </div>
-    </fieldset>
+        <div class="btn-bottom-wrap center">
+            <button type="submit" class="btn-lg st-primary">문의 등록</button>
+        </div>
+    </form>
 
-    <div style="margin-top: 20px; text-align: center;">
-        <button type="submit">문의 등록</button>
-    </div>
-</form>
-</div>
-<script>
-    $(function() {
-    const $emailInput = $('input[name="fromEmail"]');
-    const $errorMsg = $('#inquiry-email-error');
-    const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+    <script>
+        $(function() {
+            const $emailInput = $('input[name="fromEmail"]');
+            const $errorMsg = $('#inquiry-email-error');
+            const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+            const $inquiryForm = $('#inquiryForm');
+            const $submitButton = $inquiryForm.find('button[type="submit"]');
 
-    $emailInput.on('blur', function() {
-        const email = $(this).val();
-        if (email === '' || emailRegex.test(email)) {
-            $errorMsg.hide();
-        } else {
-            $errorMsg.show();
-        }
-    });
-
-        $('#inquiryForm').on('submit', function(e) {
-            e.preventDefault();
-
-            const email = $emailInput.val();
-            if (!emailRegex.test(email)) {
-                alert('올바른 이메일 형식을 입력해주세요.');
-                $errorMsg.show();
-                $emailInput.focus();
-                return;
-            }
-
-            // 버튼을 비활성화하여 중복 제출 방지
-            const $submitButton = $(this).find('button[type="submit"]');
-            $submitButton.prop('disabled', true).text('전송 중...');
-
-            const formData = new FormData(this);
-
-            $.ajax({
-                type: 'POST',
-                url: '/customer/inquiry/send',
-                data: formData,
-                processData: false,
-                contentType: false,
-                success: function(response) {
-                    alert(response);
-                    // 성공 시 폼 초기화
-                    $('#inquiryForm')[0].reset();
-                },
-                error: function(xhr) {
-                    alert('전송 실패: ' + xhr.responseText);
-                },
-                complete: function() {
-                    // 완료 시 버튼 다시 활성화
-                    $submitButton.prop('disabled', false).text('문의 등록');
+            $emailInput.on('blur', function() {
+                const email = $(this).val();
+                if (email === '' || emailRegex.test(email)) {
+                    $errorMsg.hide();
+                } else {
+                    $errorMsg.show();
                 }
             });
+
+            // 문의 등록 버튼 클릭 시, 유효성 검사 후 새로 만든 팝업을 띄웁니다.
+            $inquiryForm.on('submit', function(e) {
+                e.preventDefault();
+
+                const email = $emailInput.val();
+                if (email.trim() !== '' && !emailRegex.test(email)) {
+                    alert('올바른 이메일 형식을 입력해주세요.');
+                    $errorMsg.show();
+                    $emailInput.focus();
+                    return;
+                }
+
+                // #popup-inquiry-confirm 팝업을 띄웁니다.
+                $('#popup-inquiry-confirm').show();
+            });
+
+            // 팝업의 확인 버튼(#confirm-inquiry-submission) 클릭 시, AJAX 전송을 실행합니다.
+            $('body').on('click', '#confirm-inquiry-submission', function() {
+
+                $('#popup-inquiry-confirm').hide();
+                $('#global-loader').show();
+
+                $submitButton.prop('disabled', true).text('전송 중...');
+                const formData = new FormData($inquiryForm[0]);
+
+                $.ajax({
+                    type: 'POST',
+                    url: '/customer/inquiry/send',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(response) {
+                        $inquiryForm[0].reset();
+                        $('.file-list').empty();
+                    },
+                    error: function(xhr) {
+                        alert('전송 실패: ' + (xhr.responseText || '서버 오류가 발생했습니다.'));
+                    },
+                    complete: function() {
+                        $('#global-loader').hide();
+                        $submitButton.prop('disabled', false).text('문의 등록');
+                        // AJAX 완료 후 팝업을 닫습니다.
+                    }
+                });
+            });
+
+            // 만약 공통 로직으로 닫히지 않을 경우를 대비해 아래 코드를 추가할 수 있습니다.
+            $('body').on('click', '#popup-inquiry-confirm .popup-close', function() {
+                $('#popup-inquiry-confirm').hide();
+            });
         });
-    });
-</script>
+    </script>
+</section>
+</html>

@@ -1,89 +1,119 @@
-<h3>자료실 수정</h3>
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<section class="contents">
+    <form id="modifyArchiveForm" enctype="multipart/form-data">
+        <input type="hidden" name="board_num" th:value="${notice.board_num}">
+        <div class="data-type2">
+            <table>
+                <colgroup>
+                    <col style="width:200px">
+                    <col style="width:auto">
+                </colgroup>
+                <tbody>
+                <tr>
+                    <th>제목</th>
+                    <td>
+                        <input type="text" name="board_title" class="w-full" placeholder="제목을 입력해주세요." th:value="${notice.board_title}" maxlength="50" required>
+                    </td>
+                </tr>
+                <tr>
+                    <th>내용</th>
+                    <td>
+                        <textarea name="board_content" placeholder="내용을 입력해주세요." style="height: 240px;" th:text="${notice.board_content}" maxlength="3000"></textarea>
+                    </td>
+                </tr>
+                <tr>
+                    <th>파일첨부<span class="c-red">(선택)</span></th>
+                    <td>
+                        <div class="file-wrap">
+                            <ul class="file-list" id="existing-file-list">
+                                <li th:each="file : ${notice.files}" th:id="'file-item-' + ${file.file_num}">
+                                    <i class="ico-clip"></i>
+                                    <p><span th:text="${file.original_filename}"></span></p>
+                                    <input type="checkbox" name="deleteFileIds" th:value="${file.file_num}" style="display: none;" th:id="'delete-check-' + ${file.file_num}">
+                                    <button type="button" class="del delete-existing-file-btn" th:data-file-num="${file.file_num}"></button>
+                                </li>
+                            </ul>
 
-<form id="modifyArchiveForm" enctype="multipart/form-data">
-    <input type="hidden" name="board_num" th:value="${notice.board_num}">
-    <p>제목: <input type="text" name="board_title" th:value="${notice.board_title}" maxlength="50" style="width:100%;"></p>
-    <p>내용:</p>
-    <textarea name="board_content" style="width: 100%; min-height: 200px;" th:text="${notice.board_content}" maxlength="3000"></textarea>
-
-    <div class="attachments">
-        <h4>첨부파일</h4>
-        <div id="existing-file-list">
-            <div th:each="file : ${notice.files}" class="existing-file-item" th:id="'file-item-' + ${file.file_num}">
-                <span th:text="${file.original_filename}"></span>
-                <input type="checkbox" name="deleteFileIds" th:value="${file.file_num}" style="display: none;" th:id="'delete-check-' + ${file.file_num}">
-                <button type="button" class="delete-existing-file-btn" th:data-file-num="${file.file_num}">X</button>
-            </div>
+                            <div class="inp-file" style="margin-top: 10px;">
+                                <div class="file">
+                                    <input type="file" name="newFiles" id="real-file-input" multiple style="display: none;">
+                                    <button type="button" class="btn" id="file-select-btn">새 파일 추가</button>
+                                </div>
+                            </div>
+                            <ul class="file-list" id="new-file-preview-list">
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
         </div>
-
-        <div style="margin-top: 15px;">
-            <button type="button" id="file-select-btn">새 파일 추가</button>
-            <input type="file" name="newFiles" id="real-file-input" multiple style="display: none;">
+        <div class="btn-bottom-wrap center">
+            <button type="button" class="btn-lg st-gray" id="cancelBtn" data-board-type="archive">취소</button>
+            <button type="submit" class="btn-lg st-primary">수정 완료</button>
         </div>
-        <div id="new-file-preview-list" style="margin-top: 10px;"></div>
-    </div>
+    </form>
 
-    <div style="margin-top: 20px; text-align: center;">
-        <button type="button" id="cancelBtn" data-board-type="archive">취소</button>
-        <button type="submit">수정 완료</button>
-    </div>
-</form>
+    <script>
+        (function($) {
+            let newFiles = [];
 
-<script>
-    (function($) {
-        let newFiles = [];
-
-        // '새 파일 추가' 버튼 클릭
-        $('#file-select-btn').on('click', function() {
-            $('#real-file-input').click();
-        });
-
-        // 실제 파일 입력창의 내용 변경 시
-        $('#real-file-input').on('change', function(e) {
-            const addedFiles = Array.from(e.target.files);
-            addedFiles.forEach(file => {
-                if (!newFiles.some(f => f.name === file.name && f.size === file.size)) {
-                    newFiles.push(file);
-                }
+            $('#file-select-btn').on('click', function() {
+                $('#real-file-input').click();
             });
-            renderNewFileList();
-            $(this).val('');
-        });
 
-        // 새로 추가된 파일 목록을 화면에 렌더링
-        function renderNewFileList() {
-            const $previewList = $('#new-file-preview-list');
-            $previewList.empty();
-            newFiles.forEach((file, index) => {
-                $previewList.append(`
-                <div class="new-file-item">
-                    <span>${file.name}</span>
-                    <button type="button" class="delete-new-file-btn" data-index="${index}">삭제</button>
-                </div>
-            `);
+            $('#real-file-input').on('change', function(e) {
+                const addedFiles = Array.from(e.target.files);
+                addedFiles.forEach(file => {
+                    if (!newFiles.some(f => f.name === file.name && f.size === file.size)) {
+                        newFiles.push(file);
+                    }
+                });
+                renderNewFileList();
+                $(this).val('');
             });
-        }
 
-        $('#existing-file-list').on('click', '.delete-existing-file-btn', function() {
-            const fileNum = $(this).data('file-num');
-            $('#file-item-' + fileNum).hide();
-            $('#delete-check-' + fileNum).prop('checked', true);
-        });
-
-        // 새로 추가된 파일의 '삭제' 버튼 클릭
-        $('#new-file-preview-list').on('click', '.delete-new-file-btn', function() {
-            newFiles.splice($(this).data('index'), 1);
-            renderNewFileList();
-        });
-
-        // 폼 제출 시 파일 데이터 준비
-         $('#modifyArchiveForm').on('submit', function(e) {
-            e.preventDefault();
-            const dataTransfer = new DataTransfer();
-            newFiles.forEach(file => {
-                dataTransfer.items.add(file);
+            $('#existing-file-list').on('click', '.delete-existing-file-btn', function() {
+                const fileNum = $(this).data('file-num');
+                $('#file-item-' + fileNum).hide();
+                $('#delete-check-' + fileNum).prop('checked', true);
             });
-            $('#real-file-input')[0].files = dataTransfer.files;
-        });
-    })(jQuery);
-</script>
+
+            function renderNewFileList() {
+                const $previewList = $('#new-file-preview-list');
+                $previewList.empty();
+                newFiles.forEach((file, index) => {
+                    $previewList.append(`
+                    <li>
+                        <i class="ico-clip"></i>
+                        <p><span>${file.name}</span></p>
+                        <button type="button" class="del delete-new-file-btn" data-index="${index}"></button>
+                    </li>
+                `);
+                });
+            }
+
+            $('#new-file-preview-list').on('click', '.delete-new-file-btn', function() {
+                newFiles.splice($(this).data('index'), 1);
+                renderNewFileList();
+            });
+
+            $('#cancelBtn').on('click', function(e) {
+                e.stopPropagation();
+                $("#cs-popup-return").fadeIn();
+            });
+
+            $('#modifyArchiveForm').on('submit', function(e) {
+                e.preventDefault();
+                const dataTransfer = new DataTransfer();
+                newFiles.forEach(file => {
+                    dataTransfer.items.add(file);
+                });
+                $('#real-file-input')[0].files = dataTransfer.files;
+                $("#cs-popup-update").fadeIn();
+            });
+        })(jQuery);
+    </script>
+</section>
+</html>

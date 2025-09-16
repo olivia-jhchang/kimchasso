@@ -43,15 +43,24 @@ $(function() {
             }
 
             const url = "/" + page;
+            let urlToLoad = url;
+
+            const pathSegments = page.split('/');
+            if (pathSegments[0] === 'customer' && pathSegments.length > 1) {
+                // 실제 AJAX로 불러올 주소는 껍데기인 /customer로 변경
+                urlToLoad = '/customer';
+            }
 
             $(document).off('.admin .customer .request .popup .cs');
             $('#content').off('.admin .customer .request .cs');
 
-            $("#content").load(url, function (response, status, xhr) {
+            $("#content").load(urlToLoad, function (response, status, xhr) {
                 if (xhr.status === 401) {
                     $('#popup-login-required').show();
                 }
-                // initFullpage();
+                if (typeof isFormDirty !== 'undefined') {
+                    isFormDirty = false; // 페이지 로드 후 상태 초기화
+                }
             });
 
             history.pushState({path: url}, '', url); // 주소창 URL 변경
@@ -216,3 +225,17 @@ function formatNumberWithCommas(value) {
     // 2. 숫자에 콤마를 추가하여 반환
     return number.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
+
+// AJAX 요청이 시작될 때 로딩 화면을 표시합니다
+$(document).ajaxStart(function() {
+    $('#global-loader').show();
+});
+
+
+// 모든 AJAX 요청이 끝났을 때 로딩 화면을 숨깁니다
+$(document).ajaxStop(function() {
+    // 로딩이 너무 빨리 끝나서 깜빡이는 것을 방지하기 위해 약간의 지연을 줍니다.
+    setTimeout(function() {
+        $('#global-loader').hide();
+    }, 200); // 0.2초
+});
