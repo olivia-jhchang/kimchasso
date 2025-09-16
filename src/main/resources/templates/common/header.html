@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<header class="header" th:fragment="headerFragment">
+    <div class="inner-wrap">
+        <h1><a href="/" class="logo"><span class="hidden">김치바우처사업</span><span></span></a></h1>
+        <nav class="gnb-nav">
+            <div class="gnb-dim"></div>
+            <ul class="gnb">
+                <li><a href="javascript:void(0);" data-page="introduce">김치바우처 소개</a></li>
+                <li><a href="javascript:void(0);" data-page="nav">사업안내</a></li>
+                <li><a href="javascript:void(0);" data-page="request/main">김치바우처 신청</a></li>
+                <li><a href="javascript:void(0);" data-page="customer">고객안내</a></li>
+                <li th:if="${session.role == 'ADMIN'}"><a href="javascript:void(0);" data-page="admin">관리자</a></li>
+            </ul>
+            <div class="gnb-sub">
+                <ul>
+                    <li>
+                        <ul>
+                            <li><a href="javascript:void(0);" data-page="introduce/about">김치바우처 사업이란?</a></li>
+                            <li><a href="javascript:void(0);" data-page="introduce/support">지원내용</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <ul>
+                            <li><a href="javascript:void(0);" data-page="nav/overview">바우처 사업개요</a></li>
+                            <li><a href="javascript:void(0);" data-page="nav/criteria">바우처선정기준</a></li>
+                            <li><a href="javascript:void(0);" data-page="nav/process">정산프로세스</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <ul>
+                            <li><a href="javascript:void(0);" data-page="request/main">온라인신청</a></li>
+                            <li><a href="javascript:void(0);" data-page="request/status">신청현황</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <ul>
+                            <li><a href="javascript:void(0);" data-page="customer/notice">공지사항</a></li>
+                            <li><a href="javascript:void(0);" data-page="customer/faq">자주묻는질문</a></li>
+                            <li><a href="javascript:void(0);" data-page="customer/archive">자료실</a></li>
+                            <li><a href="javascript:void(0);" data-page="customer/inquiry">1:1문의</a></li>
+                        </ul>
+                    </li>
+                    <li th:if="${session.role == 'ADMIN'}">
+                        <ul>
+                            <li><a href="javascript:void(0);" data-page="admin/voucher-status">바우처현황</a></li>
+                            <li><a href="javascript:void(0);" data-page="admin/voucher-manage">바우처신청관리</a></li>
+                            <li><a href="javascript:void(0);" data-page="admin/adjust-manage">정산신청관리</a></li>
+                            <li><a href="javascript:void(0);" data-page="admin/supply-manage">공급업체관리</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+        <div class="right">
+            <a id="login" data-page="login" th:if="${session.loginUser == null}" class="btn-user-menu">Log-in</a>
+            <a id="register" data-page="register" th:if="${session.loginUser == null}" class="btn-user-menu">Sign-up</a>
+            <a id="mypage" data-page="mypage" th:if="${session.loginUser != null}" class="btn-user-menu">My Page</a>
+            <a id="logout" href="/logout" th:if="${session.loginUser != null}" class="btn-user-menu">Logout</a>
+            <button type="button" class="btn-total"></button>
+        </div>
+    </div>
+</header>
+</html>
