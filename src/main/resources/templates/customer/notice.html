@@ -1,43 +1,58 @@
-<div>
-    <h2>공지사항</h2>
-
-    <div th:if="${session.role == 'ADMIN'}" style="text-align: right; margin-bottom: 10px;">
-        <a th:href="@{/customer/notice/write}" class="cs-link">
-            <button type="button" id="writeNoticeBtn">글쓰기</button>
-        </a>
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<div class="data-header" th:if="${session.role == 'ADMIN'}">
+    <div class="right">
+        <a href="/customer/notice/write" class="btn-sm st-black cs-link"><i class="ico-plus-white"></i><span>신규등록</span></a>
     </div>
+</div>
 
+<div class="data-type1">
     <table>
+        <colgroup>
+            <col style="width:120px;">
+            <col style="width:auto">
+            <col style="width:200px">
+            <col style="width:200px">
+            <col style="width:124px">
+        </colgroup>
         <thead>
         <tr>
-            <th>번호</th>
-            <th>제목</th>
-            <th>작성자</th>
-            <th>작성일</th>
-            <th>조회수</th>
+            <th scope="col">번호</th>
+            <th scope="col">제목</th>
+            <th scope="col">작성자</th>
+            <th scope="col">등록일</th>
+            <th scope="col">조회수</th>
         </tr>
         </thead>
         <tbody>
-        <tr th:each="notice : ${noticeList}"
-            class="clickable-row"
-            th:data-href="@{/customer/notice/{id}(id=${notice.board_num})}">
-            <td th:text="${notice.board_num}"></td>
-            <td>
-                <span th:text="${notice.board_title}"></span>
-                <span th:if="${notice.file_count > 0}">📎</span>
+        <tr th:if="${not #lists.isEmpty(noticeList)}" th:each="notice : ${noticeList}" class="clickable-row" th:data-href="@{/customer/notice/{id}(id=${notice.board_num})}">
+            <td><b class="num" th:text="${notice.board_num}"></b></td>
+            <td class="align-l">
+                <a href="javascript:void(0);" class="title">
+                    <span class="ellips" th:text="${notice.board_title}"></span>
+                    <i class="ico-clip" th:if="${notice.file_count > 0}"></i>
+                </a>
             </td>
             <td th:text="${notice.writer_name}"></td>
             <td th:text="${notice.create_date}"></td>
             <td th:text="${notice.hit_count}"></td>
         </tr>
+        <tr th:if="${#lists.isEmpty(noticeList)}">
+            <td colspan="5">
+                <div class="no-data">등록된 글이 없습니다.</div>
+            </td>
+        </tr>
         </tbody>
     </table>
+</div>
+<div class="pagination-wrap" th:if="${paging != null and paging.totalCount > 0}">
     <div class="pagination">
+        <a th:if="${paging.hasPrevBlock}" th:href="@{/customer/notice(page=${paging.startPage - 1}, searchType=${param.searchType}, keyword=${param.keyword})}" class="btn-prev cs-link"></a>
+        <ul>
+            <li th:each="i : ${#numbers.sequence(paging.startPage, paging.endPage)}" th:class="${i == paging.currentPage} ? 'on' : ''">
+                <a th:href="@{/customer/notice(page=${i}, searchType=${param.searchType}, keyword=${param.keyword})}" class="cs-link" th:text="${i}"></a>
+            </li>
+        </ul>
+        <a th:if="${paging.hasNextBlock}" th:href="@{/customer/notice(page=${paging.endPage + 1}, searchType=${param.searchType}, keyword=${param.keyword})}" class="btn-next cs-link"></a>
     </div>
 </div>
-
-<style>
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
-    th { background-color: #f2f2f2; }
-</style>

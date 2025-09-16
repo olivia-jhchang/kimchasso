@@ -17,12 +17,12 @@
         </select> <br>
 
         <p>업체명</p>
-        <select id="restaurant_select" name="company_name" required>
+        <select id="restaurant_select" name="company_name" maxlength="40" required>
             <option value="">-- 기간을 먼저 선택해주세요 --</option>
         </select><br>
 
         <p>사업자등록번호</p>
-        <input type="text" id="company_num_adjust" name="company_num" readonly placeholder="업체명을 선택하면 자동 입력됩니다."> <br>
+        <input type="text" id="company_num_adjust" name="company_num" maxlength="12" readonly placeholder="업체명을 선택하면 자동 입력됩니다."> <br>
 
         <p>증명서류</p>
         <p>정산 신청 관련 증빙자료를 zip 파일로 등록해주세요. <br>
@@ -120,17 +120,8 @@
                     type: 'GET'
                 }).done(function(data) {
                     // 성공 시 변수 업데이트
-                    if (data && !data.eligible) {
-                        $form.find('input, textarea, button').not($returnButton).prop('disabled', true);
-                        $submitButton.hide();
-                        $('#popup-ineligible-request, #popup-overlay').show();
-                    } else {
-                        $form.find('input, textarea, button').prop('disabled', false);
-                        $submitButton.show();
-                    }
                     kimchiPrice = (data && data.kimchi_price) ? data.kimchi_price : 0;
                     individualLimitKg = (data && data.individual_limit) ? data.individual_limit : 0;
-
                     fetchApprovedRestaurants(period);
 
                 }).fail(function() {

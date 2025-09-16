@@ -29,6 +29,12 @@ $(document).on("click", ".admin-popup-close, #admin-popup-overlay", function () 
     $(".popup-wrap, #admin-popup-overlay").hide();
 });
 
+$(document).on("click", "#btnGoLogin", function (){
+    $(".popup-wrap").hide();
+    $("#popup-overlay").hide();
+    $("#content").load("/login/loginForm");
+})
+
 // 팝업 확인 버튼
 $(document).on("click", ".popup-confirm", function () {
     const action = $(this).data("action");

@@ -6,9 +6,9 @@
     <h2>정보 확인</h2>
     <h3>김치 협회에 공급업체로 선정된 업체만 가입이 가능합니다. <br> 협회에 등록된 회사명을 정확히 입력하여주세요.</h3>
     <p>회사명</p><br>
-    <input type="text" id="company_name" class="register-required"><br>
+    <input type="text" id="company_name" class="register-required" maxlength="40"><br>
     <p>사업자등록번호</p><br>
-    <input type="text" id="company_num" class="register-required" maxlength="14" placeholder="숫자만 입력"><br>
+    <input type="text" id="company_num" class="register-required format-brn" maxlength="12" placeholder="숫자만 입력"><br>
     <button type="button" id="btnCheckCompany">등록 확인</button>
 </div>
 
@@ -41,11 +41,11 @@
     <p>사업자등록번호</p>
     <input type="text" id="checked_company_num" disabled><br>
     <p>담당자연락처</p>
-    <input type="text" id="manager_phone" class="register3-required"><br>
+    <input type="text" id="manager_phone" class="register3-required" maxlength="64"><br>
     <p>전화번호</p>
-    <input type="text" id="phone_num" class="register3-required"><br>
+    <input type="text" id="phone_num" class="register3-required format-phone" maxlength="13"><br>
     <p>이메일</p>
-    <input type="text" id="email" class="register3-required" placeholder="example@email.com"><br>
+    <input type="text" id="email" class="register3-required" maxlength="255" placeholder="example@email.com"><br>
     <span id="email-error" style="color: red; font-size: small; display: none;">올바른 이메일 형식이 아닙니다.</span><br>
     <p>(선택정보) 진행정보 및 주요 정보 수신 방법</p><br>
     <input type="checkbox" id="phone_promo" name="phone_promo" value="Y">

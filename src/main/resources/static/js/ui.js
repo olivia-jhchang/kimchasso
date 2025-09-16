@@ -126,7 +126,8 @@ function customAlert(title, message, type = "") {
 
 
 function addFile(obj, link=true){
-  let val = obj.value;
+    if (!obj || !obj.value) return;
+    let val = obj.value;
   let list = $(obj).parents('.file-wrap').find('.file-list');
   let file = link ? '<a href="javascript:void(0);">'+val.split('fakepath\\')[1]+'</a>' : '<span>'+val.split('fakepath\\')[1]+'</span>';
 
@@ -147,5 +148,4 @@ function fileDel(obj){
 $(function(){
   gnbMenu();
   bodyScrolling();
-  addFile();
 })

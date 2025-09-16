@@ -3,13 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <title>Title</title>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="/css/font.css">
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/scroll.css">
+    <link rel="stylesheet" href="/js/jquery-ui/jquery-ui.css">
+
+    <script src="/js/jquery-3.7.1.min.js"></script>
+    <script src="/js/jquery-ui/jquery-ui.min.js"></script>
     <script src="/js/common.js"></script>
     <script src="/js/popup.js"></script>
-
-    <!--스크롤 처리-->
     <script src="/js/scroll.js"></script>
-    <link rel="stylesheet" href="/css/scroll.css">
+    <script src="/js/ui.js"></script>
+    <script src="/js/validation.js"></script>
 </head>
 <script>
     function loadContentByPath(path) {
@@ -32,9 +38,10 @@
         }
 
         $("#content").load(topLevelPath, function(response, status, xhr) {
-            if (xhr.status === 401) {
-                $("#content").load("/common/need_login");
-            }
+            // if (xhr.status === 401) {
+            //     $("#content").load("/common/need_login");
+
+            // }
             initFullpage();
         });
     }
@@ -44,84 +51,53 @@
         loadContentByPath(path);
     });
 
+    let isFormDirty = false;
+    let pendingNavigationUrl = null;
+
     $(document).ready(function() {
+        $('#content').on('input change', 'form input, form textarea, form select', function() {
+            isFormDirty = true;
+        });
+
+        $('body').on('click', '#confirm-dirty-navigation', function() {
+            if (pendingNavigationUrl) {
+                isFormDirty = false; // 상태를 초기화하고 강제로 이동
+
+                $("#content").load(pendingNavigationUrl, function (response, status, xhr) {
+                    if (xhr.status === 401) {
+                        $('#popup-login-required').show();
+                    }
+                    isFormDirty = false; // 로드 완료 후 다시 초기화
+                });
+
+                // 주소창 URL을 변경합니다.
+                history.pushState({path: pendingNavigationUrl}, '', pendingNavigationUrl);
+
+                pendingNavigationUrl = null;
+            }
+            // 팝업을 닫습니다.
+            $(this).closest('.popup-wrap').hide();
+        });
+
         // 현재 브라우저의 경로로 콘텐츠 로드
         loadContentByPath(location.pathname);
     });
 </script>
 <body>
-<header>
-    <a data-page="">사이트 로고</a>
-    <a data-page="introduce">김치바우처 소개</a>
-    <a data-page="nav">사업 안내</a>
-    <a data-page="request/main">김치바우처신청</a>
-    <a data-page="customer">고객안내</a>
-    <a id="mypage" data-page="mypage" th:if="${session.loginUser != null}" th:data-member-num="${session.loginUser.member_num}" class="none">설정</a>
-    <a id="login" data-page="login">로그인</a>
-    <a id="admin_page" data-page="admin" th:if="${session.role == 'ADMIN'}">관리자</a>
-</header>
+<div class="wrapper">
+    <div th:replace="~{common/header :: headerFragment}"></div>
 
-<div id="content">
-    <div id="intro-wrap">
-        <section class="section intro one">첫 화면(메인베너)</section>
-        <section class="section intro two">둘째 화면(메인베너)</section>
-        <section class="section intro three last-section">셋째 화면(메인베너)</section>
+    <div id="content" style="padding-top: 120px;">
+        <div id="intro-wrap">
+            <section class="section intro one">첫 화면(메인베너)</section>
+            <section class="section intro two">둘째 화면(메인베너)</section>
+            <section class="section intro three last-section">셋째 화면(메인베너)</section>
+        </div>
     </div>
+
+    <div th:replace="~{common/footer :: footerFragment}"></div>
 </div>
-<footer class="footer-wrap">
-    <div>
-        <a href="http://kimchikorea.org/">대한민국 김치협회</a>
-        <a>이용약관</a>
-        <a>개인정보처리방침</a>
-    </div>
-    <diV>
-        협회 주소:서울특별시 서초구 강남대로 27 aT센터1202호 TEL:02)6300-8777-8 FAX:02)6300-8779
-        CopyrightⓒKimchi Association of Korea. All rights reserved.
-    </diV>
-    <div>로고</div>
-</footer>
+
 <div th:replace="~{common/request_popup :: popupFragment}"></div>
-<style>
-    header {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 60px;
-        background: #333;
-        color: #fff;
-        display: flex;
-        align-items: center;
-        gap: 20px;
-        padding: 0 20px;
-        z-index: 1000;
-    }
-    header a {
-        cursor: pointer;
-    }
-    #content {
-        margin-top: 60px;
-    }
-    .none {
-        display: none;
-    }
-    #popup-overlay {
-        position: fixed;
-        top: 0; left: 0;
-        width: 100%; height: 100%;
-        background: rgba(0,0,0,0.5);
-        z-index: 999;
-    }
-    .popup-wrap {
-        position: fixed;
-        top: 50%; left: 50%;
-        transform: translate(-50%, -50%);
-        background: #fff;
-        padding: 20px;
-        border-radius: 8px;
-        z-index: 1000;
-        display: none;
-    }
-</style>
 </body>
 </html>

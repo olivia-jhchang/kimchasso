@@ -60,13 +60,19 @@
         const userStatus = /*[[${session.loginUser?.approve_YN}]]*/ 'Y';
 
         let currentMode = 'voucher';
+        let isFormDirty = false;
+        let pendingNavigationMode = null;
 
         function loadRequestList(mode, page = 1) {
+            isFormDirty = false;
             const searchParams = $searchForm.serialize();
             const listUrl = (mode === "voucher")
                 ? `/request/list?page=${page}&size=10&${searchParams}`
                 : `/request/list_adjust?page=${page}&size=10&${searchParams}`;
-            $listContent.load(listUrl);
+            $searchFilterArea.show(); // 목록을 보여주므로 검색 필터를 항상 표시합니다.
+            $listContent.load(listUrl, () => {
+                isFormDirty = false; // 로드 완료 후 다시 한번 초기화
+            });
         }
 
         // URL을 분석하여 페이지의 초기 상태(탭, 콘텐츠)를 설정하는 함수
@@ -78,13 +84,47 @@
         }
 
         // 라디오 버튼(탭) 변경 시
-        $requestForm.on('change', 'input[name="option_request"]', function() {
-            currentMode = $(this).val();
+        $requestForm.on('change', 'input[name="option_request"]', function(e) {
+            const newMode = $(this).val();
+            if (isFormDirty && !$searchFilterArea.is(':visible')) {
+                e.preventDefault(); // 기본 동작(라디오 버튼 체크) 막기
+
+                $requestForm.find(`input[name='option_request'][value='${currentMode}']`).prop('checked', true);
+
+                // 이동하려던 탭 정보를 저장하고 경고 팝업을 띄웁니다.
+                pendingNavigationMode = newMode;
+                $('#popup-dirty-form-warning').show();
+                return; // 함수를 여기서 종료합니다.
+            }
+            currentMode = newMode
             updatePeriodOptions();
             $searchForm[0].reset();
             $searchFilterArea.show();
             loadRequestList(currentMode, 1);
         });
+
+        $listContent.on('input change', 'form input, form textarea, form select', function() {
+            isFormDirty = true;
+        });
+
+        $('body').off('click.reqDirtyNav').on('click.reqDirtyNav', '#confirm-dirty-navigation', function() {
+            if (pendingNavigationMode) {
+                isFormDirty = false; // 상태를 초기화하고 강제로 이동
+
+                // 라디오 버튼을 이동하려던 탭으로 변경합니다.
+                $requestForm.find(`input[name='option_request'][value='${pendingNavigationMode}']`).prop('checked', true);
+
+                // 탭 전환 로직을 실행합니다.
+                currentMode = pendingNavigationMode;
+                updatePeriodOptions();
+                $searchForm[0].reset();
+                loadRequestList(currentMode, 1);
+
+                pendingNavigationMode = null;
+            }
+            $(this).closest('.popup-wrap').fadeOut();
+        });
+
 
         $searchForm.on('submit', function(e) {
             e.preventDefault();

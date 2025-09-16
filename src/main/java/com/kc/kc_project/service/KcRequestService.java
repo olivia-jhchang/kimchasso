@@ -515,7 +515,15 @@ public class KcRequestService {
     }
 
     public List<KcInfoDTO> findApprovedVouchersForQuarter(Long memberNum, String quarterlyPeriod, Long currentAdjustRequestNum) {
+        KcBoardDTO loginUser = kcRepository.findByIdTemp(memberNum);
+        if (loginUser == null) {
+            return new ArrayList<>(); // 사용자를 찾을 수 없으면 빈 목록 반환
+        }
         String semiAnnualPeriod = convertToSemiAnnualPeriod(quarterlyPeriod);
+        boolean isEligible = kcRepository.isSupplierEligible(semiAnnualPeriod, loginUser.getCompany_num());
+        if (!isEligible) {
+            return new ArrayList<>(); // 자격이 없으면 빈 목록을 즉시 반환
+        }
         return kcRepository.findApprovedVouchersByUserAndPeriod(memberNum, semiAnnualPeriod, quarterlyPeriod, currentAdjustRequestNum);
     }
 

@@ -1,8 +1,8 @@
 <h3>자주묻는질문 작성</h3>
 <form id="writeArchiveForm" enctype="multipart/form-data">
-    <p>제목: <input type="text" name="board_title" style="width:100%;" required></p>
+    <p>제목: <input type="text" name="board_title" style="width:100%;" maxlength="3000" required></p>
     <p>내용:</p>
-    <textarea name="board_content" style="width: 100%; min-height: 200px;"></textarea>
+    <textarea name="board_content" style="width: 100%; min-height: 200px;" maxlength="3000"></textarea>
 
     <div class="attachments">
         <h4>첨부파일</h4>

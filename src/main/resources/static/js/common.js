@@ -4,9 +4,30 @@ $(function() {
     $(function() {
         initFullpage();
 
-        $("header a").off('click').on("click", function (e) {
+        $('body').on('click', 'a[data-page]', function(e) {
             e.preventDefault();
             let page = $(this).data("page");
+            const currentPath = window.location.pathname;
+
+            if (typeof isFormDirty !== 'undefined' && isFormDirty &&
+                (currentPath.includes('/save') || currentPath.includes('/modify'))) {
+
+                let destinationUrl = "/" + page;
+                if (page === "mypage") {
+                    const memberNum = $("#mypage").data("member-num");
+                    destinationUrl = "/mypage/" + memberNum;
+                } else if (page === "") {
+                    destinationUrl = "/";
+                }
+
+                // 이동할 주소를 임시로 저장하고, 경고 팝업을 띄운 뒤, 함수를 종료합니다.
+                pendingNavigationUrl = destinationUrl;
+                $('#popup-dirty-form-warning').show();
+                return;
+            }
+
+            $(this).closest('.alert-popup, .popup-wrap').hide();
+            $('#popup-overlay').hide();
 
             if (page === "mypage") {
                 const memberNum = $("#mypage").data("member-num");
@@ -28,9 +49,9 @@ $(function() {
 
             $("#content").load(url, function (response, status, xhr) {
                 if (xhr.status === 401) {
-                    $("#content").load("/common/need_login");
+                    $('#popup-login-required').show();
                 }
-                initFullpage();
+                // initFullpage();
             });
 
             history.pushState({path: url}, '', url); // 주소창 URL 변경
@@ -38,12 +59,20 @@ $(function() {
     });
 });
 
-    $(function (){
+//     $(function (){
+//     const urlParams = new URLSearchParams(window.location.search);
+//     if (urlParams.get('error') === 'unauthorized') {
+//     history.replaceState({}, null, location.pathname);
+// }
+// })
+
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('error') === 'unauthorized') {
-    history.replaceState({}, null, location.pathname);
-}
-})
+    if (urlParams.has('loginRequired')) {
+        $('#popup-login-required').show(); // 1단계에서 만든 팝업을 띄웁니다.
+
+        const newUrl = window.location.pathname;
+        history.replaceState({}, document.title, newUrl);
+    }
 
     $(function(){
     $.get("/login/status", function(res){
@@ -78,7 +107,7 @@ $(document).on("click", "#logout-confirm-btn", function() {
         success: function(res) {
             if (res.code === 200) {
                 // 성공 시 메인 페이지로 이동
-                location.href = '/';
+                location.replace('/');
             } else {
                 alert("로그아웃 중 문제가 발생했습니다.");
             }

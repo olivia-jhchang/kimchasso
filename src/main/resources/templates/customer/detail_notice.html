@@ -1,49 +1,60 @@
-<div th:if="${notice != null}">
-    <div class="notice-header">
-        <h2 th:text="${notice.board_title}"></h2>
-        <div class="info">
-            <span>작성자: <span th:text="${notice.writer_name}"></span></span> |
-            <span>작성일: <span th:text="${notice.create_date}"></span></span> |
-            <span>조회수: <span th:text="${notice.hit_count}"></span></span>
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<section class="contents" th:if="${notice != null}">
+    <div class="board-detail">
+        <div class="board-header">
+            <h3 class="tit" th:text="${notice.board_title}"></h3>
+            <div class="board-info">
+                <span class="info"><em>작성자</em><span class="txt" th:text="${notice.writer_name}"></span></span>
+                <span class="info"><em>등록일</em><span class="txt" th:text="${notice.create_date}"></span></span>
+                <span class="info"><em>조회수</em><span class="txt" th:text="${notice.hit_count}"></span></span>
+            </div>
+        </div>
+        <div class="board-content-wrap">
+            <div class="board-content" th:utext="${notice.board_content}">
+            </div>
+            <div class="file-wrap" th:if="${not #lists.isEmpty(notice.files)}">
+                <ul class="file-list">
+                    <li th:each="file : ${notice.files}">
+                        <i class="ico-clip"></i>
+                        <p><a th:href="@{/customer/notice/file/{fileNum}(fileNum=${file.file_num})}" th:text="${file.original_filename}"></a></p>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
 
-    <div class="notice-content" th:utext="${notice.board_content}">
+    <div class="prev-next">
+        <dl class="prev">
+            <dt>이전글</dt>
+            <dd th:if="${notice.prev_num != null}">
+                <a th:href="@{/customer/notice/{id}(id=${notice.prev_num})}" class="cs-link" th:text="${notice.prev_title}"></a>
+            </dd>
+            <dd th:if="${notice.prev_num == null}"><a href="javascript:void(0);">이전글이 없습니다.</a></dd>
+        </dl>
+        <dl class="next">
+            <dt>다음글</dt>
+            <dd th:if="${notice.next_num != null}">
+                <a th:href="@{/customer/notice/{id}(id=${notice.next_num})}" class="cs-link" th:text="${notice.next_title}"></a>
+            </dd>
+            <dd th:if="${notice.next_num == null}"><a href="javascript:void(0);">다음글이 없습니다.</a></dd>
+        </dl>
     </div>
 
-    <div class="notice-attachments" th:if="${not #lists.isEmpty(notice.files)}">
-        <h4>첨부파일</h4>
-        <ul>
-            <li th:each="file : ${notice.files}">
-                <a th:href="@{/customer/notice/file/{fileNum}(fileNum=${file.file_num})}" th:text="${file.original_filename}"></a>
-            </li>
-        </ul>
-    </div>
-
-    <div class="nav-buttons">
-        <a th:if="${notice.prev_num != null}" th:href="@{/customer/notice/{id}(id=${notice.prev_num})}" class="cs-link">
-            <span>▲ 이전글</span> <span th:text="${notice.prev_title}"></span>
-        </a>
-        <div th:if="${notice.prev_num == null}"><span>▲ 이전글이 없습니다.</span></div>
-
-        <a th:if="${notice.next_num != null}" th:href="@{/customer/notice/{id}(id=${notice.next_num})}" class="cs-link">
-            <span>▼ 다음글</span> <span th:text="${notice.next_title}"></span>
-        </a>
-        <div th:if="${notice.next_num == null}"><span>▼ 다음글이 없습니다.</span></div>
-    </div>
-
-    <div class="notice-footer">
-        <div th:if="${session.role == 'ADMIN'}" class="admin-buttons">
-            <a th:href="@{/customer/notice/modify/{id}(id=${notice.board_num})}" class="cs-link">수정</a>
-            <button type="button" id="deleteNoticeBtn" th:data-id="${notice.board_num}" data-board-type="notice">삭제</button>
+    <div class="btn-bottom-wrap">
+        <div class="left" th:if="${session.role == 'ADMIN'}">
+            <a th:href="@{/customer/notice/modify/{id}(id=${notice.board_num})}" class="btn-lg st-gray-line cs-link">수정</a>
+            <button type="button" class="btn-lg st-black" id="deleteNoticeBtn" th:data-id="${notice.board_num}" data-board-type="notice">삭제</button>
+        </div>
+        <div class="right">
+            <button type="button" class="btn-lg st-primary" id="backBtn" data-board-type="notice">목록</button>
         </div>
     </div>
+</section>
 
-    <div class="list-button-wrap">
-        <button type="button" id="backBtn" data-board-type="notice">목록</button>
+<section class="contents" th:if="${notice == null}">
+    <div class="no-data">
+        <p>게시글이 존재하지 않습니다.</p>
     </div>
-    </div>
-</div>
-<div th:if="${notice == null}">
-    <p>게시글이 존재하지 않습니다.</p>
-</div>
+</section>

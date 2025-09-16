@@ -12,9 +12,9 @@
             <option value="6">하반기</option>
         </select> <br>
         <p>업체명</p>
-        <input type="text" id="company_name" name="company_name" maxlength="100"> <br>
+        <input type="text" id="company_name" name="company_name" maxlength="40"> <br>
         <p>사업자등록번호</p>
-        <input type="text" id="company_num" name="company_num" maxlength="13" placeholder="숫자만 입력"> <br>
+        <input type="text" id="company_num" name="company_num" maxlength="12" placeholder="숫자만 입력"> <br>
         <p>김치 사용 예정량</p>
         <input type="text" id="supply_money" name="supply_money" placeholder="숫자만 입력"> kg<br>
         <small th:if="${kimchiUseLimit != null}" style="color: #6c757d;" th:text="|※ 연간 최대 ${#numbers.formatInteger(kimchiUseLimit, 0, 'COMMA')}kg까지 지원됩니다.|"></small><br>
