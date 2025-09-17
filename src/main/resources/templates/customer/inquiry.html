@@ -80,7 +80,7 @@
 
                 const email = $emailInput.val();
                 if (email.trim() !== '' && !emailRegex.test(email)) {
-                    alert('올바른 이메일 형식을 입력해주세요.');
+                    customAlert('알림', '올바른 이메일 형식을 입력해주세요.');
                     $errorMsg.show();
                     $emailInput.focus();
                     return;
@@ -106,11 +106,12 @@
                     processData: false,
                     contentType: false,
                     success: function(response) {
+                        customAlert('알림', response)
                         $inquiryForm[0].reset();
                         $('.file-list').empty();
                     },
                     error: function(xhr) {
-                        alert('전송 실패: ' + (xhr.responseText || '서버 오류가 발생했습니다.'));
+                        customAlert('전송 실패', xhr.responseText);
                     },
                     complete: function() {
                         $('#global-loader').hide();

@@ -118,7 +118,7 @@
                             $('#customer-content').load('/customer/' + boardType);
                         },
                         error: function(xhr) {
-                            alert('등록 실패: ' + xhr.responseText);
+                            customAlert('등록 실패', xhr.responseText);
                         }
                     });
                 }

@@ -118,11 +118,11 @@ $(document).on("click", "#logout-confirm-btn", function() {
                 // 성공 시 메인 페이지로 이동
                 location.replace('/');
             } else {
-                alert("로그아웃 중 문제가 발생했습니다.");
+                customAlert('알림', "로그아웃 중 문제가 발생했습니다.");
             }
         },
         error: function(xhr) {
-            alert("로그아웃 실패: " + xhr.status);
+            customAlert("로그아웃 실패", xhr.status);
         },
         complete: function() {
             // 성공/실패와 관계없이 팝업을 닫습니다.
@@ -146,7 +146,7 @@ $(document).off("click", "#btnCheckCompany")
         data: JSON.stringify(data),
         success: function(res) {
             if (res.code === 200) {
-                alert(res.message);
+                customAlert('알림', res.message);
                 $("#register-step1").hide();
                 $("#register-step2").show();
                 $("#checked_company_num").val(data.company_num);
@@ -186,7 +186,7 @@ $(document).on("click", "#btnRegisterFinal", function() {
     };
 
     if (data.company_name.toLowerCase() === "administrator") {
-        alert("해당 회사명은 사용할 수 없습니다.");
+        customAlert('알림', "해당 회사명은 사용할 수 없습니다.");
         return;
     }
 
@@ -199,7 +199,7 @@ $(document).on("click", "#btnRegisterFinal", function() {
             if (res.code === 200) {
                 $("#content").load("/welcome");
             } else {
-                alert(res.message);
+                customAlert('알림', res.message);
             }
         }
     });
@@ -226,16 +226,20 @@ function formatNumberWithCommas(value) {
     return number.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+let loadingTimer;
+
 // AJAX 요청이 시작될 때 로딩 화면을 표시합니다
 $(document).ajaxStart(function() {
-    $('#global-loader').show();
+    loadingTimer = setTimeout(function() {
+        $('#global-loader').show();
+    }, 50);
 });
 
 
 // 모든 AJAX 요청이 끝났을 때 로딩 화면을 숨깁니다
 $(document).ajaxStop(function() {
+    //만약 로딩이 너무 빨리끝나면..?
+    clearTimeout(loadingTimer);
     // 로딩이 너무 빨리 끝나서 깜빡이는 것을 방지하기 위해 약간의 지연을 줍니다.
-    setTimeout(function() {
-        $('#global-loader').hide();
-    }, 200); // 0.2초
+    $('#global-loader').hide();
 });

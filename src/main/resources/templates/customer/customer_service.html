@@ -150,7 +150,7 @@
                 $.ajax({
                     type: 'DELETE', url: deleteUrl,
                     success: (res) => { loadCustomerContent(returnUrl); },
-                    error: (xhr) => { alert('삭제 실패: ' + xhr.responseText); }
+                    error: (xhr) => { customAlert('삭제 실패', xhr.responseText); }
                 });
             } else if (action === 'update') {
                 const $form = $customerContent.find('#modifyNoticeForm, #modifyFaqForm, #modifyArchiveForm').filter(':visible');
@@ -168,7 +168,7 @@
                     type: 'POST', url: updateUrl, data: formData,
                     processData: false, contentType: false,
                     success: (res) => { loadCustomerContent(detailUrl); },
-                    error: (xhr) => { alert('수정 실패: ' + xhr.responseText); }
+                    error: (xhr) => { customAlert('수정 실패', xhr.responseText); }
                 });
             }
 
