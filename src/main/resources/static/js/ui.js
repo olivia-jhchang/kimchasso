@@ -4,14 +4,22 @@ function gnbMenu(){
   let $dim = $('.gnb-dim');
   let $header = $('.header');
   let $gnbSub = $('.gnb-sub');
-  let $gnbSubUl = $gnbSub.children('ul');
+  
+  let gnbW = [190, 134, 190, 134, 134];
+  $header.find('.gnb > li > a').each(function (i) {
+    $(this).stop().animate({ width: gnbW[i] }, 300);
+  });    
 
-  function slidein(index) {
-    $header.addClass('on');
-    $gnbSub.addClass('on');
-    $dim.fadeIn();
-    $gnbSub.slideDown();
-  }
+function slidein(index) {
+  $header.addClass('on');
+  $gnbSub.addClass('on');
+  $dim.fadeIn();
+  $gnbSub.slideDown();
+
+  $header.find('.gnb > li > a').each(function (i) {
+    $(this).stop().animate({ width:176}, 300);
+  });
+}
 
   function slideout() {
     $gnbSub.slideUp(function () {
@@ -19,6 +27,10 @@ function gnbMenu(){
       $gnbSub.removeClass('on');
       $dim.fadeOut();
     });
+
+    $header.find('.gnb > li > a').each(function (i) {
+      $(this).stop().animate({ width: gnbW[i] }, 300);
+    });  
   }
 
   $(document).on('mouseover', '.header', function(e) {
@@ -47,15 +59,30 @@ function gnbMenu(){
 }
 
 
-function bodyScrolling(){
+function totalMenu(){
+  $(document).on('click', '.btn-total', function(){
+    $('.total-menu-wrap').fadeIn();
+  });
+  $(document).on('click', '.total-menu-wrap .btn-close', function(){
+    $('.total-menu-wrap').fadeOut();
+  });
+}
+
+function bodyScrolling() {
   $(window).on("scroll", function () {
-    if ($(this).scrollTop() > 0) {
+    const scrollTop = $(this).scrollTop();
+    const scrollLeft = $(this).scrollLeft();
+
+    if (scrollTop > 0) {
       $("body").addClass("scrolling");
     } else {
       $("body").removeClass("scrolling");
     }
+
+    $(".header, .total-menu-wrap").css("left", -scrollLeft + "px");
   });
 }
+
 
 function popClose(popup){
   let $popup = $(popup);
@@ -126,8 +153,9 @@ function customAlert(title, message, type = "") {
 
 
 function addFile(obj, link=true){
-    if (!obj || !obj.value) return;
-    let val = obj.value;
+  if (!obj || !obj.value) return;
+
+  let val = obj.value;
   let list = $(obj).parents('.file-wrap').find('.file-list');
   let file = link ? '<a href="javascript:void(0);">'+val.split('fakepath\\')[1]+'</a>' : '<span>'+val.split('fakepath\\')[1]+'</span>';
 
@@ -143,9 +171,78 @@ function fileDel(obj){
   $(obj).parents('li').remove();
 }
 
+function floatingMenu() {
+  const maxBottom = 255;
+  let currentBottom = 0;
+  let targetBottom = 0;
+  let isAnimating = false;
+
+  $(window).on('scroll', function () {
+    const $btn = $('.floating-menu .btn-top');
+    const windowHeight = $(window).height();
+    const docHeight = $(document).height();
+    const scrollTop = $(window).scrollTop();
+    const scrollBottom = scrollTop + windowHeight;
+
+    const distanceToBottom = docHeight - scrollBottom;
+
+    // 바닥 가까워질수록 부드럽게 올라오게
+    if (distanceToBottom <= maxBottom) {
+      targetBottom = maxBottom - distanceToBottom;
+    } else {
+      targetBottom = 0;
+    }
+
+    // fade 조건 (화면 절반 이상 스크롤 시)
+    if (docHeight > windowHeight) {
+      const baseTop = windowHeight / 2;
+      if (scrollTop > baseTop) {
+        $btn.fadeIn();
+      } else {
+        $btn.fadeOut();
+      }
+    }
+
+    if (!isAnimating) {
+      animate();
+    }
+  });
+
+  function animate() {
+    isAnimating = true;
+
+    currentBottom += (targetBottom - currentBottom) * 0.1;
+    $('.floating-menu').css('bottom', currentBottom + 'px');
+
+    if (Math.abs(currentBottom - targetBottom) > 0.5) {
+      requestAnimationFrame(animate);
+    } else {
+      currentBottom = targetBottom;
+      $('.floating-menu').css('bottom', currentBottom + 'px');
+      isAnimating = false;
+    }
+  }
+
+  $(window).trigger('scroll');
+}
+
+
+
+function footerMenu(){
+  $(document).on('mouseover', '.footer-menu .inner-wrap a', function(){
+    let index = $(this).index();
+    $('.footer-menu .bg').eq(index).siblings('.bg').fadeOut(600);
+    $('.footer-menu .bg').eq(index).fadeIn(450);
+  }); 
+}
+
 
 // ready
 $(function(){
   gnbMenu();
+  totalMenu();
   bodyScrolling();
+  addFile();
+  floatingMenu();
+  footerMenu();
 })

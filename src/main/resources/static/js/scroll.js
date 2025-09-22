@@ -1,7 +1,13 @@
 function initFullpage() {
     const $footer = $(".footer-wrap");
+    const $introWrap = $("#intro-wrap");
+    if (!$introWrap.length) return;
+
+    const $sections = $introWrap.find(".section");
+    const sectionCount = $sections.length;
     let idx = 0;
     let locked = false;
+
 
     // wheel 이벤트 위임
     $(document).off("wheel.fullpage").on("wheel.fullpage", "#intro-wrap", function (e) {
@@ -57,4 +63,28 @@ function initFullpage() {
             () => locked = false
         );
     }
+
+    function scrollToAnchor() {
+        // URL에서 # 뒤의 앵커 이름을 가져옵니다. (예: #about)
+        const anchor = window.location.hash.substring(1);
+        if (anchor) {
+            // 앵커 이름과 동일한 id를 가진 섹션을 찾습니다.
+            let targetIndex = -1;
+            $sections.each(function(i) {
+                if ($(this).attr('id') === anchor) {
+                    targetIndex = i;
+                    return false; // 루프 종료
+                }
+            });
+
+            // 해당 섹션이 존재하면, 그 위치로 스크롤합니다.
+            if (targetIndex !== -1) {
+                // 부드러운 효과를 위해 약간의 지연 후 스크롤
+                setTimeout(() => {
+                    scrollToSection($introWrap, targetIndex);
+                }, 100);
+            }
+        }
+    }
+    scrollToAnchor();
 }

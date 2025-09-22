@@ -49,15 +49,21 @@
 </div>
 <div class="pagination-wrap" th:if="${paging != null and paging.totalCount > 0}">
     <div class="pagination">
-        <a th:if="${paging.currentPage > 1}" th:href="@{/customer/faq(page=1, searchType=${param.searchType}, keyword=${param.keyword})}" class="btn-first cs-link"></a>
-        <a th:if="${paging.hasPrevBlock}" th:href="@{/customer/faq(page=${paging.startPage - 1}, searchType=${param.searchType}, keyword=${param.keyword})}" class="btn-prev cs-link"></a>
+        <a th:if="${paging.currentPage > 1}" th:href="@{/customer/faq(page=1, searchType=${param.searchType}, keyword=${param.keyword})}" class="cs-link" style="margin-right: 8px;">&lt;&lt;</a>
+        <span th:if="${paging.currentPage == 1}" style="margin-right: 8px; color: #999;">&lt;&lt;</span>
+        <a th:if="${paging.currentPage > 1}" th:href="@{/customer/faq(page=${paging.currentPage - 1}, searchType=${param.searchType}, keyword=${param.keyword})}" class="cs-link" style="margin-right: 8px;">&lt;</a>
+        <span th:if="${paging.currentPage == 1}" style="margin-right: 8px; color: #999;">&lt;</span>
+
         <ul>
-            <li th:each="i : ${#numbers.sequence(paging.startPage, paging.endPage)}" th:class="${i == paging.currentPage} ? 'on' : ''">
-                <a th:href="@{/customer/faq(page=${i}, searchType=${param.searchType}, keyword=${param.keyword})}" class="cs-link" th:text="${i}"></a>
+            <li th:each="i : ${#numbers.sequence(paging.startPage, paging.endPage)}" th:classappend="${i == paging.currentPage} ? 'on' : ''">
+                <a th:href="@{/customer/faq(page=${i}, searchType=${param.searchType}, keyword=${param.keyword})}" class="cs-link"><button type="button" th:text="${i}"></button></a>
             </li>
         </ul>
-        <a th:if="${paging.hasNextBlock}" th:href="@{/customer/faq(page=${paging.endPage + 1}, searchType=${param.searchType}, keyword=${param.keyword})}" class="btn-next cs-link"></a>
-        <a th:if="${paging.currentPage < paging.totalPage}" th:href="@{/customer/faq(page=${paging.totalPage}, searchType=${param.searchType}, keyword=${param.keyword})}" class="btn-last cs-link"></a>
+
+        <a th:if="${paging.currentPage < paging.totalPage}" th:href="@{/customer/faq(page=${paging.currentPage + 1}, searchType=${param.searchType}, keyword=${param.keyword})}" class="cs-link" style="margin-left: 8px;">&gt;</a>
+        <span th:if="${paging.currentPage == paging.totalPage}" style="margin-left: 8px; color: #999;">&gt;</span>
+        <a th:if="${paging.currentPage < paging.totalPage}" th:href="@{/customer/faq(page=${paging.totalPage}, searchType=${param.searchType}, keyword=${param.keyword})}" class="cs-link" style="margin-left: 8px;">&gt;&gt;</a>
+        <span th:if="${paging.currentPage == paging.totalPage}" style="margin-left: 8px; color: #999;">&gt;&gt;</span>
     </div>
 </div>
 </html>

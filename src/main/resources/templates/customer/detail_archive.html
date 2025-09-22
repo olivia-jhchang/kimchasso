@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<section class="contents" th:if="${notice != null}">
+<div th:if="${notice == null}">
     <div class="board-detail">
         <div class="board-header">
             <h3 class="tit" th:text="${notice.board_title}"></h3>
@@ -50,11 +50,11 @@
             <button type="button" class="btn-lg st-primary" id="backBtn" data-board-type="archive">목록</button>
         </div>
     </div>
-</section>
+    </div>
 
-<section class="contents" th:if="${notice == null}">
+<div th:if="${notice == null}">
     <div class="no-data">
         <p>게시글이 존재하지 않습니다.</p>
     </div>
-</section>
+    </div>
 </html>

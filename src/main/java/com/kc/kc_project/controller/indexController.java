@@ -17,6 +17,12 @@ import jakarta.servlet.http.HttpSession;
 @Controller
 @Slf4j
 public class indexController implements ErrorController {
+    private String handleSpaRequest(HttpServletRequest request, String viewName) {
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return viewName; // AJAX 요청이면 HTML 조각(내용물) 반환
+        }
+        return "forward:/"; // 일반 요청(새로고침 등)이면 index.html(껍데기)로 포워딩
+    }
 
     @GetMapping("/")
     public String index(){
@@ -25,8 +31,8 @@ public class indexController implements ErrorController {
     }
 
     @GetMapping("/main-content")
-    public String mainContent() {
-        return "common/main_content";
+    public String mainContent(HttpServletRequest request) {
+        return handleSpaRequest(request, "common/main_content");
     }
 
     @GetMapping("/error")
@@ -60,6 +66,30 @@ public class indexController implements ErrorController {
     public String nav(HttpServletRequest request){
         if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
             return "common/nav"; // AJAX 요청
+        }
+        return "forward:/";
+    }
+
+    @GetMapping("/nav/overview")
+    public String navOverview(HttpServletRequest request) {
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return "nav/nav_overview";
+        }
+        return "forward:/";
+    }
+
+    @GetMapping("/nav/qualification")
+    public String navQualification(HttpServletRequest request) {
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return "nav/nav_qualification";
+        }
+        return "forward:/";
+    }
+
+    @GetMapping("/nav/process")
+    public String navProcess(HttpServletRequest request) {
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            return "nav/nav_process";
         }
         return "forward:/";
     }

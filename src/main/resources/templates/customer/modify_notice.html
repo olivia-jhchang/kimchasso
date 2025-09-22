@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<section class="contents">
+<div>
     <form id="modifyNoticeForm" enctype="multipart/form-data">
         <input type="hidden" name="board_num" th:value="${notice.board_num}">
         <div class="data-type2">
@@ -129,4 +129,4 @@
             // (이하 팝업 버튼 클릭 이벤트는 customer_service.html에서 전역으로 처리)
         })(jQuery);
     </script>
-</section>
+</div>

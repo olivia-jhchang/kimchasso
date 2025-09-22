@@ -123,15 +123,6 @@ select.sm{height:40px !important;}
 .input-choice input[type='checkbox']:checked + i{border:none; background:#0082FF url("data:image/svg+xml,%3Csvg width='12' height='11' viewBox='0 0 12 11' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2.5 5.5L5.67763 8.5625L9.9375 2' stroke='white' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 50% 50%;background-size: auto 12px;}
 .input-choice input[type='radio']:checked + i{background:#fff url("data:image/svg+xml,%3Csvg width='8' height='8' viewBox='0 0 8 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='8' height='8' rx='4' fill='%230082FF'/%3E%3C/svg%3E%0A") no-repeat 50% 50%;background-size: auto 10px;}
 
-/* * + .txt-error{margin-top:6px;}
-.txt-error{font-size:13px; color:#EB003B;position:relative;padding-left:24px;font-weight:400;}
-.txt-error:before{content:'';display:block;position:absolute;top:-1px;left:0;width: 20px;height:20px;background: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='16.6667' height='16.6667' rx='8.33333' transform='matrix(1 0 0 -1 1.66699 18.3334)' fill='%23EB003B'/%3E%3Crect x='9.16699' y='5.83337' width='1.66667' height='5' fill='white'/%3E%3Crect x='9.16699' y='12.5' width='1.66667' height='1.66667' fill='white'/%3E%3C/svg%3E%0A") no-repeat 50% 50%;background-size: 20px 20px;} */
-
-/* .input-addr{width:100%;}
-.input-addr .addr-code{display:inline-flex;align-items:center;gap:8px;}
-.input-addr .addr-code input{width:160px;}
-.input-addr .addr-detail{margin-top:10px;display:flex;flex-direction: column;gap:10px;}
-.input-addr input{width:100%;} */
 
 .file-wrap{padding:6px 0;}
 .inp-file .file {position:relative;padding:0 20px; display:inline-flex;justify-content:center;align-items:center;height:48px;background:#333333; color:#fff;font-weight:500;font-size:18px;gap:4px;white-space: nowrap;}
@@ -275,8 +266,21 @@ html .ui-datepicker.month .ui-datepicker-buttonpane{margin-top:0;border-top:none
 .alert-popup .popup .btn-close { position: absolute; top: 35px; right: 32px; width: 34px; height: 34px;background: url("data:image/svg+xml,%3Csvg width='20' height='21' viewBox='0 0 20 21' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.00049 1.5L19 19.4995' stroke='%23666666' stroke-width='1.4'/%3E%3Cpath d='M18.9995 1.5L0.999989 19.4995' stroke='%23666666' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat 50% 50%;background-size: 20px 20px;}
 .alert-popup .popup .pop-body {color:#1A1D2B;}
 .alert-popup .popup .pop-body .alert-tit{font-weight:700;font-size:26px;}
-.alert-popup .popup .pop-body .alert-txt{font-size:16px;margin-top:40px; color:#444444;}
+.alert-popup .popup .pop-body .alert-txt{font-size:18px;margin-top:40px; color:#444444;font-weight:500;}
 .alert-popup .popup .pop-footer .btn-wrap { margin-top: 40px; }
 .alert-popup .popup .pop-footer .btn-wrap { display: flex;justify-content: flex-end; gap:10px;}
 .alert-popup .popup .pop-footer .btn-wrap .btn-alert {min-width:120px;display:inline-flex;align-items:center;gap:4px;font-weight:500;font-size:18px;padding:0 20px;justify-content: center;height:48px;}
 .footer { width: 100%; flex-shrink: 0; }
+.pagination a.btn-first,
+.pagination a.btn-prev,
+.pagination a.btn-next,
+.pagination a.btn-last {
+    display: block;
+    text-indent: -9999px;
+}
+.pagination li.on a {
+    background-color: #c90000;
+    border-color: #c90000;
+    color: #fff;
+    cursor: default;
+}

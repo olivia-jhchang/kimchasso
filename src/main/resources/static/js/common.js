@@ -1,13 +1,14 @@
 $(function() {
-    initFullpage();
 
     $(function() {
-        initFullpage();
-
         $('body').on('click', 'a[data-page]', function(e) {
             e.preventDefault();
-            let page = $(this).data("page");
+            let pageValue = $(this).data("page");
             const currentPath = window.location.pathname;
+
+            const parts = (pageValue || "").toString().split('#');
+            let page = parts[0];
+            const anchor = parts.length > 1 ? parts[1] : null;
 
             if (typeof isFormDirty !== 'undefined' && isFormDirty &&
                 (currentPath.includes('/save') || currentPath.includes('/modify'))) {
@@ -36,7 +37,8 @@ $(function() {
 
             if (page === "") {
                 $("#content").load("/main-content", function () {
-                    initFullpage();
+                    if (anchor) scrollToAnchor(anchor);
+                    isFormDirty = false;
                 });
                 history.pushState({path: "/"}, '', "/");
                 return;
@@ -46,9 +48,9 @@ $(function() {
             let urlToLoad = url;
 
             const pathSegments = page.split('/');
-            if (pathSegments[0] === 'customer' && pathSegments.length > 1) {
+            if ((pathSegments[0] === 'customer' || pathSegments[0] === 'nav') && pathSegments.length > 1) {
                 // 실제 AJAX로 불러올 주소는 껍데기인 /customer로 변경
-                urlToLoad = '/customer';
+                urlToLoad = '/' + pathSegments[0];
             }
 
             $(document).off('.admin .customer .request .popup .cs');
@@ -62,9 +64,19 @@ $(function() {
                     isFormDirty = false; // 페이지 로드 후 상태 초기화
                 }
             });
-
-            history.pushState({path: url}, '', url); // 주소창 URL 변경
+            if (anchor) scrollToAnchor(anchor);
+            const historyUrl = anchor ? url + "#" + anchor : url;
+            history.pushState({path: historyUrl}, '', historyUrl); // 주소창 URL 변경
         });
+
+        function scrollToAnchor(anchorId) {
+            const $target = $('#' + anchorId);
+            if ($target.length) {
+                $('html, body').animate({
+                    scrollTop: $target.offset().top - 60 // 헤더 높이(60px)만큼 빼서 정확한 위치로 이동
+                }, 800);
+            }
+        }
     });
 });
 

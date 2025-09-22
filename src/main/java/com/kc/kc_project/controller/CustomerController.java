@@ -22,7 +22,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Controller
@@ -53,8 +55,23 @@ public class CustomerController {
         List<NoticeDTO> noticeList = noticeService.findNoticeList(pageRequestDTO, "NOTICE"); // 타입: NOTICE
         int totalCount = noticeService.getTotalCount("NOTICE");
 
-        int totalPages = (int) Math.ceil((double) totalCount / pageRequestDTO.getSize());
+        Map<String, Object> paging = new HashMap<>();
+        int page = pageRequestDTO.getPage();
+        int size = pageRequestDTO.getSize();
+        int totalPage = (int) Math.ceil((double) totalCount / size);
+        int pageBlockSize = 10;
+        int startPage = ((page - 1) / pageBlockSize) * pageBlockSize + 1;
+        int endPage = Math.min(startPage + pageBlockSize - 1, totalPage);
 
+        paging.put("currentPage", page);
+        paging.put("totalCount", totalCount);
+        paging.put("totalPage", totalPage);
+        paging.put("startPage", startPage);
+        paging.put("endPage", endPage);
+        paging.put("hasPrevBlock", startPage > 1);
+        paging.put("hasNextBlock", endPage < totalPage);
+
+        model.addAttribute("paging", paging);
         model.addAttribute("noticeList", noticeList);
 
         return handleSpaRequest(request, "customer/notice");
@@ -222,8 +239,29 @@ public class CustomerController {
 
     @GetMapping("/faq")
     public String faqPage(Model model, @ModelAttribute PageRequestDTO pageRequestDTO, HttpServletRequest request) {
+        if (pageRequestDTO.getPage() <= 0) pageRequestDTO.setPage(1);
+        if (pageRequestDTO.getSize() <= 0) pageRequestDTO.setSize(10);
+
         List<NoticeDTO> faqList = noticeService.findNoticeList(pageRequestDTO, "FAQ"); // 타입: FAQ
         int totalCount = noticeService.getTotalCount("FAQ");
+
+        Map<String, Object> paging = new HashMap<>();
+        int page = pageRequestDTO.getPage();
+        int size = pageRequestDTO.getSize();
+        int totalPage = (int) Math.ceil((double) totalCount / size);
+        int pageBlockSize = 10;
+        int startPage = ((page - 1) / pageBlockSize) * pageBlockSize + 1;
+        int endPage = Math.min(startPage + pageBlockSize - 1, totalPage);
+
+        paging.put("currentPage", page);
+        paging.put("totalCount", totalCount);
+        paging.put("totalPage", totalPage);
+        paging.put("startPage", startPage);
+        paging.put("endPage", endPage);
+        paging.put("hasPrevBlock", startPage > 1);
+        paging.put("hasNextBlock", endPage < totalPage);
+
+        model.addAttribute("paging", paging);
         model.addAttribute("faqList", faqList);
 
         return handleSpaRequest(request, "customer/faq");
@@ -323,10 +361,30 @@ public class CustomerController {
 
     @GetMapping("/archive")
     public String archivePage(Model model, @ModelAttribute PageRequestDTO pageRequestDTO, HttpServletRequest request) {
+        if (pageRequestDTO.getPage() <= 0) pageRequestDTO.setPage(1);
+        if (pageRequestDTO.getSize() <= 0) pageRequestDTO.setSize(10);
+
         List<NoticeDTO> archiveList = noticeService.findNoticeList(pageRequestDTO, "ARCHIVE");
         int totalCount = noticeService.getTotalCount("ARCHIVE");
+
+        Map<String, Object> paging = new HashMap<>();
+        int page = pageRequestDTO.getPage();
+        int size = pageRequestDTO.getSize();
+        int totalPage = (int) Math.ceil((double) totalCount / size);
+        int pageBlockSize = 10;
+        int startPage = ((page - 1) / pageBlockSize) * pageBlockSize + 1;
+        int endPage = Math.min(startPage + pageBlockSize - 1, totalPage);
+
+        paging.put("currentPage", page);
+        paging.put("totalCount", totalCount);
+        paging.put("totalPage", totalPage);
+        paging.put("startPage", startPage);
+        paging.put("endPage", endPage);
+        paging.put("hasPrevBlock", startPage > 1);
+        paging.put("hasNextBlock", endPage < totalPage);
+
+        model.addAttribute("paging", paging);
         model.addAttribute("archiveList", archiveList);
-        // 페이징 관련 모델 추가
         return handleSpaRequest(request, "customer/archive");
     }
 

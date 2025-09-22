@@ -1,5 +1,74 @@
-<div id="intro-wrap">
-    <section class="section intro one">첫 화면(안내페이지)</section>
-    <section class="section intro two">둘째 화면(안내페이지)</section>
-    <section class="section intro three last-section">셋째 화면(안내페이지)</section>
-</div>
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>사업 안내</title>
+</head>
+<body>
+<main class="container">
+    <section class="page-header bg-customer">
+        <div class="inner-wrap">
+            <div class="text">
+                <h2 class="title-page">사업안내</h2>
+                <nav class="breadcrumb">
+                    <ol>
+                        <li><a href="/static"></a></li>
+                        <li><a href="/nav">사업안내</a></li>
+                        <li id="breadcrumb-active-nav" aria-current="page">사업개요/지원규모</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="tab-type1">
+                <ul>
+                    <li data-tab="overview" class="on"><a href="/nav/overview">사업개요/지원규모</a></li>
+                    <li data-tab="qualification"><a href="/nav/qualification">참여자격/신청제출서류</a></li>
+                    <li data-tab="process"><a href="/nav/process">신청 및 정산절차</a></li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <div id="nav-content-wrapper"></div>
+</main>
+
+<script>
+    $(document).ready(function() {
+        const $contentWrapper = $('#nav-content-wrapper');
+        const $tabs = $('.tab-type1 ul');
+
+        function loadNavContent(url, push = true) {
+            const path = url.split('?')[0];
+            if (push) {
+                history.pushState({ path: path }, '', path);
+            }
+            // URL에서 실제 파일 경로 부분만 추출하여 .load()에 사용합니다.
+            const contentUrl = "/nav/" + path.split('/nav/')[1];
+            $contentWrapper.load(contentUrl);
+            updateActiveTab(path);
+        }
+
+        function updateActiveTab(path) {
+            const activeTab = path.includes('/') ? path.split('/')[2] : 'overview';
+            $tabs.find('li').removeClass('on');
+            const $activeLi = $tabs.find('li[data-tab="' + activeTab + '"]');
+            $activeLi.addClass('on');
+            $('#breadcrumb-active-nav').text($activeLi.text());
+        }
+
+        $tabs.on('click', 'a', function(e) {
+            e.preventDefault();
+            loadNavContent($(this).attr('href'));
+        });
+
+        function initializePage() {
+            let path = window.location.pathname;
+            if (path === '/nav' || path === '/nav/') {
+                path = '/nav/overview'; // 기본 탭 설정
+            }
+            loadNavContent(path, false);
+        }
+        initializePage();
+    });
+</script>
+</body>
+</html>

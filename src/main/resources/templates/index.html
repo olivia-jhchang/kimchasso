@@ -13,7 +13,7 @@
     <script src="/js/jquery-ui/jquery-ui.min.js"></script>
     <script src="/js/common.js"></script>
     <script src="/js/popup.js"></script>
-    <script src="/js/scroll.js"></script>
+<!--    <script src="/js/scroll.js"></script>-->
     <script src="/js/ui.js"></script>
     <script src="/js/validation.js"></script>
 </head>
@@ -42,7 +42,6 @@
             //     $("#content").load("/common/need_login");
 
             // }
-            initFullpage();
         });
     }
 
@@ -87,12 +86,8 @@
 <div class="wrapper">
     <div th:replace="~{common/header :: headerFragment}"></div>
 
-    <div id="content" style="padding-top: 120px;">
-        <div id="intro-wrap">
-            <section class="section intro one">첫 화면(메인베너)</section>
-            <section class="section intro two">둘째 화면(메인베너)</section>
-            <section class="section intro three last-section">셋째 화면(메인베너)</section>
-        </div>
+    <!--style="padding-top: 120px;" 테스트할땐 붙이고-->
+    <div id="content">
     </div>
 
     <div th:replace="~{common/footer :: footerFragment}"></div>

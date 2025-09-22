@@ -33,7 +33,7 @@ public class EmailService {
         String formattedDate = now.format(formatter);
 
         // 1. 메일 수신자 설정
-        helper.setTo("jhj202510@smsoft.kr");
+        helper.setTo("");
 
         // 2. 메일 제목 설정
         String subject = String.format("%s [김치바우처플랫폼] 1:1문의가 등록되었습니다. (%s)", fromEmail, formattedDate);
